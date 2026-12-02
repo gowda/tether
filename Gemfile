@@ -5,7 +5,6 @@ source "https://rubygems.org"
 gem "bootsnap", require: false
 gem "cssbundling-rails"
 gem "jsbundling-rails"
-gem "mission_control-jobs"
 gem "pg", "~> 1.1"
 gem "propshaft"
 gem "puma", ">= 5.0"

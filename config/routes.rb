@@ -74,6 +74,4 @@ Rails.application.routes.draw do
   post "cost/refresh", to: "cost#refresh", as: :cost_refresh
   resources :capabilities, only: %i[create update destroy]
   post "health/refresh", to: "health#refresh", as: :health_refresh
-
-  mount MissionControl::Jobs::Engine, at: "/jobs"
 end
