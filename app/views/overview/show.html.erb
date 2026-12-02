@@ -27,7 +27,8 @@
     <div class="stat"><b><%= number_with_delimiter(@summary.hidden) %></b><span class="small muted">hidden</span></div>
   </div>
 
-  <% attention = [] %>
+  <% unavailable_health = @summary.signals.select { |signal| signal.kind == "unavailable" } %>
+  <% attention = unavailable_health.map(&:message) %>
   <% @summary.applications.each { |app| attention << link_to("#{app.name} · #{pluralize(app.signals.size, 'health hint')}", application_path(app.name)) if app.signals.any? } %>
   <% attention << link_to("#{pluralize(@summary.drifted, 'resource')} drifted from code", drift_path) if @summary.drifted.positive? %>
   <% attention << link_to("#{money(@summary.unassigned_cost, @summary.cost_report.unit)} / mo of spend has no capability", cost_path) if @summary.unassigned_cost.to_f.positive? %>
@@ -42,6 +43,7 @@
           <h2><%= link_to app.name, application_path(app.name) %></h2>
           <% if app.drifted.positive? %><span class="badge bad"><%= app.drifted %> drifted</span>
           <% elsif app.signals.any? %><span class="badge bad"><%= pluralize(app.signals.size, "hint") %></span>
+          <% elsif unavailable_health.any? %><span class="badge">Health unavailable</span>
           <% else %><span class="badge ok">healthy</span><% end %>
         </div>
         <% if app.repository&.github_url %><%= link_to app.repository.github_url.delete_prefix("https://"), app.repository.github_url, class: "small" %><% end %>
