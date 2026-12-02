@@ -7,14 +7,14 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
   skip_forgery_protection only: :webhook
 
   def setup
-    project, return_to = GithubApp.install_state(params[:state])
+    project, return_to, authorized_installation = GithubApp.install_state(params[:state])
     unless project
       return render(plain: "This install link has expired. Start again from Repositories in Tether.",
                     status: :bad_request)
     end
 
     github = GithubApp.new
-    installation_id = params.expect(:installation_id)
+    installation_id = authorized_installation || params.expect(:installation_id)
     token = github.user_token(params.expect(:code))
     unless github.user_can_see?(installation_id, token)
       return render(plain: "GitHub did not confirm that you can see this installation.", status: :forbidden)
@@ -46,13 +46,8 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
   def attach_installation(project, github, installation_id, token)
     account = github.installation(installation_id).fetch("account")
     repository_ids = github.user_repository_ids(installation_id, token)
-    SourceLock.synchronize(project.id) do
-      project.with_lock do
-        project.github_installation&.destroy!
-        project.create_github_installation!(installation_id: installation_id, account_login: account["login"],
-                                            account_type: account["type"], repository_ids: repository_ids)
-      end
-    end
+    GithubGrant.new(project).replace!(installation_id: installation_id, account_login: account["login"],
+                                      account_type: account["type"], repository_ids: repository_ids)
   end
 
   def installation_conflict

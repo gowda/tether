@@ -15,7 +15,11 @@
 <% else %>
   <section class="panel">
     <div class="row-between"><h2>GitHub: <%= @installation.account_login %></h2>
-      <%= link_to "Manage on GitHub", GithubApp.manage_url(@installation), class: "btn" %></div>
+      <div class="row">
+        <%= link_to "Manage on GitHub", GithubApp.manage_url(@installation), class: "btn" %>
+        <%= link_to "Reauthorize GitHub", GithubApp.reauthorize_url(current_project, @installation),
+                    class: "btn", data: { turbo: false } %>
+      </div></div>
     <% if @github_error %><div class="errors"><%= @github_error %></div><% end %>
     <% if @available.any? %>
       <table class="list"><tbody>
@@ -25,7 +29,7 @@
         <% end %>
       </tbody></table>
     <% elsif !@github_error %>
-      <p class="small muted">Every repository the app can see is connected. Add more on GitHub with Manage on GitHub.</p>
+      <p class="small muted">Every repository the app can see is connected. After changing repository access on GitHub, reauthorize Tether to refresh this list.</p>
     <% end %>
   </section>
 <% end %>

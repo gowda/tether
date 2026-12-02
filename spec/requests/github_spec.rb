@@ -18,7 +18,7 @@ RSpec.describe "GitHub connection" do
 
   around do |example|
     keys = { "GITHUB_APP_ID" => "1", "GITHUB_APP_PRIVATE_KEY" => "key", "GITHUB_APP_SLUG" => "tether-test",
-             "GITHUB_WEBHOOK_SECRET" => "hook-secret" }
+             "GITHUB_WEBHOOK_SECRET" => "hook-secret", "GITHUB_APP_CLIENT_ID" => "fixture-client" }
     old = keys.keys.index_with { |key| ENV.fetch(key, nil) }
     ENV.update(keys)
     example.run
@@ -111,6 +111,29 @@ RSpec.describe "GitHub connection" do
     get github_setup_path(installation_id: 99, code: "code-1", state: CGI.unescape(state))
     expect(project.reload.github_installation).to have_attributes(installation_id: 99, account_login: "acme")
     expect(response).to redirect_to(%r{acme\.localhost.*/apps/cache\?connect=1})
+  end
+
+  it "reauthorizes an existing grant, retaining only repositories the user can still access" do
+    previous = install
+    keep = project.repositories.create!(name: "acme/infra", github: "acme/infra", github_id: 11)
+    remove = project.repositories.create!(name: "acme/web", github: "acme/web", github_id: 12)
+    sign_in_to(tenant[0], tenant[1])
+    get repositories_path
+    expect(response.body).to include("Reauthorize GitHub")
+    url = GithubApp.reauthorize_url(project, previous)
+    state = URI.decode_www_form(URI(url).query).to_h.fetch("state")
+
+    allow(github).to receive(:user_token).with("reauthorize").and_return("new-token")
+    allow(github).to receive(:user_can_see?).with(99, "new-token").and_return(true)
+    allow(github).to receive(:user_repository_ids).with(99, "new-token").and_return([11, 13])
+    allow(github).to receive(:installation).with(99).and_return("account" => { "login" => "acme", "type" => "User" })
+
+    host! "localhost"
+    get github_setup_path(state: state, code: "reauthorize")
+    grant = project.reload.github_installation
+    expect(grant.repository_ids).to eq([11, 13])
+    expect(keep.reload.github_grant_id).to eq(grant.id)
+    expect(Repository.exists?(remove.id)).to be(false)
   end
 
   it "keeps the previous grant if another workspace owns the replacement" do

@@ -11,6 +11,9 @@
   <% else %>
     <div class="stack-tight">
       <p class="small">Link a repository to <b><%= @name %></b> so each of its resources shows the code that defines it and that code's history.</p>
+      <p class="small muted">After changing access on GitHub,
+        <%= link_to "reauthorize Tether", GithubApp.reauthorize_url(current_project, @installation,
+              return_to: application_path(@name, connect: 1)), data: { turbo: false } %>.</p>
       <p class="small muted">Don't see the repository you want? Check that Tether can read it: <%= render "shared/new_tab_link", label: "Manage on GitHub", url: GithubApp.manage_url(@installation) %></p>
     </div>
     <% if @github_error %><p class="errors"><%= @github_error %></p><% end %>

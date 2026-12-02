@@ -25,6 +25,16 @@ class GithubApp
     "https://github.com/apps/#{ENV.fetch('GITHUB_APP_SLUG')}/installations/new?state=#{CGI.escape(state)}"
   end
 
+  def self.reauthorize_url(project, grant, return_to: "/repositories")
+    state = Rails.application.message_verifier(STATE_PURPOSE).generate(
+      { "project" => project.id, "return_to" => return_to, "installation" => grant.installation_id },
+      expires_in: 15.minutes
+    )
+    query = { client_id: ENV.fetch("GITHUB_APP_CLIENT_ID"), state: state,
+              redirect_uri: TenantHost.url(nil, "/github/setup") }
+    "https://github.com/login/oauth/authorize?#{URI.encode_www_form(query)}"
+  end
+
   # [project, path to return to], or nil when the token is forged or expired.
   def self.install_state(state)
     data = Rails.application.message_verifier(STATE_PURPOSE).verified(state.to_s)
@@ -32,7 +42,9 @@ class GithubApp
     return unless project
 
     path = data["return_to"].to_s
-    [project, path.match?(%r{\A/(?![/\\])}) ? path : "/repositories"]
+    result = [project, path.match?(%r{\A/(?![/\\])}) ? path : "/repositories"]
+    result << data["installation"] if data["installation"]
+    result
   end
 
   def self.manage_url(installation)
