@@ -60,7 +60,8 @@ The owner email and the sign-in domain come from that account, and you choose th
 - **Uncategorized** lists the resources that no repository tracks.
   **Generate Terraform** writes import blocks for them.
 - **Hidden** lists the resources that AWS creates for you, grouped by reason.
-- **Drift**, **Cost** and **Health** show refresh-only plans, spend by tag, and alarms.
+- **Cost** and **Health** show spend by tag and alarms. **Drift** is off until the isolated runner in
+  [docs/drift-runner.md](docs/drift-runner.md) exists.
 
 Tether never changes AWS.
 
