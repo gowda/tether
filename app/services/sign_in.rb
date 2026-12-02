@@ -44,6 +44,7 @@ class SignIn
 
   def refusal
     return "Google did not confirm the email address" unless raw_info["email_verified"].to_s == "true"
+    return "Sign in with a Google Workspace account" if domain.blank?
     return "#{domain} is not a sign-in domain of #{@workspace.name}" unless @workspace.sso_domain?(domain)
 
     "#{email} is not a member of #{@workspace.name}" unless @workspace.active_member(email)
@@ -63,7 +64,7 @@ class SignIn
 
   # Google names the Workspace domain in hd; a personal account has none.
   def domain
-    raw_info["hd"].presence || email.split("@").last
+    raw_info["hd"].to_s.strip.downcase
   end
 
   def fail_with(reason)

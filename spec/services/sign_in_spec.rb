@@ -6,13 +6,19 @@ RSpec.describe SignIn do
   let!(:tenant) { create_tenant }
   let(:workspace) { tenant[0] }
 
-  def auth(email, verified: true, hosted_domain: nil)
+  def auth(email, verified: true, hosted_domain: "acme.example")
     { "info" => { "email" => email, "name" => "A Person" },
       "extra" => { "raw_info" => { "email_verified" => verified.to_s, "hd" => hosted_domain }.compact } }
   end
 
   it "signs in an active member from an SSO domain" do
     expect(described_class.new(workspace, auth("owner@acme.example")).call.ok).to be(true)
+  end
+
+  it "refuses an otherwise valid email without a Workspace domain" do
+    result = described_class.new(workspace, auth("owner@acme.example", hosted_domain: nil)).call
+    expect(result.ok).to be(false)
+    expect(result.reason).to include("Google Workspace")
   end
 
   it "refuses an unverified email" do
