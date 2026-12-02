@@ -26,6 +26,19 @@ jobs:
           bundler-cache: true
       - run: bundle exec rubocop
 
+  actionlint:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: actionlint
+        run: |
+          set -euo pipefail
+          version=1.7.12
+          curl -fsSL "https://raw.githubusercontent.com/rhysd/actionlint/v${version}/scripts/download-actionlint.bash" \
+            -o "$RUNNER_TEMP/download-actionlint.bash"
+          bash "$RUNNER_TEMP/download-actionlint.bash" "$version" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/actionlint" -color
+
   security-scan:
     uses: ./.github/workflows/security-scan.yml
 
