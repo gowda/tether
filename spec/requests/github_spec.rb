@@ -113,6 +113,23 @@ RSpec.describe "GitHub connection" do
     expect(response).to redirect_to(%r{acme\.localhost.*/apps/cache\?connect=1})
   end
 
+  it "keeps the previous grant if another workspace owns the replacement" do
+    previous = install
+    other = create_tenant(slug: "other").last
+    other.create_github_installation!(installation_id: 100, repository_ids: [15])
+    state = GithubApp.install_url(project)[/state=(.+)\z/, 1]
+    allow(github).to receive(:user_token).with("code-1").and_return("user-token")
+    allow(github).to receive(:user_can_see?).with("100", "user-token").and_return(true)
+    allow(github).to receive(:user_repository_ids).with("100", "user-token").and_return([15])
+    allow(github).to receive(:installation).with("100")
+                 .and_return("account" => { "login" => "other", "type" => "User" })
+
+    host! "localhost"
+    get github_setup_path(installation_id: 100, code: "code-1", state: CGI.unescape(state))
+    expect(response).to have_http_status(:conflict)
+    expect(project.reload.github_installation).to eq(previous)
+  end
+
   it "refuses an install whose link has expired" do
     host! "localhost"
     get github_setup_path(installation_id: 99, code: "code-1", state: "forged")

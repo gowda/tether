@@ -22,6 +22,12 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
 
     attach_installation(project, github, installation_id, token)
     redirect_to project.workspace.url(return_to), allow_other_host: true
+  rescue ActiveRecord::RecordNotUnique
+    installation_conflict
+  rescue ActiveRecord::RecordInvalid => e
+    raise unless e.record.errors.of_kind?(:installation_id, :taken)
+
+    installation_conflict
   end
 
   def webhook
@@ -40,8 +46,14 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
   def attach_installation(project, github, installation_id, token)
     account = github.installation(installation_id).fetch("account")
     repository_ids = github.user_repository_ids(installation_id, token)
-    project.github_installation&.destroy!
-    project.create_github_installation!(installation_id: installation_id, account_login: account["login"],
-                                        account_type: account["type"], repository_ids: repository_ids)
+    project.with_lock do
+      project.github_installation&.destroy!
+      project.create_github_installation!(installation_id: installation_id, account_login: account["login"],
+                                          account_type: account["type"], repository_ids: repository_ids)
+    end
+  end
+
+  def installation_conflict
+    render plain: "This GitHub installation is already connected to another project.", status: :conflict
   end
 end

@@ -3,6 +3,17 @@
 require "rails_helper"
 
 RSpec.describe GithubApp do
+  it "finds a user installation after the first page" do
+    app = described_class.new
+    first = (1..100).map { |id| { "id" => id } }
+    allow(app).to receive(:get).with("/user/installations?per_page=100&page=1", "user-token")
+                               .and_return("installations" => first)
+    allow(app).to receive(:get).with("/user/installations?per_page=100&page=2", "user-token")
+                               .and_return("installations" => [{ "id" => 101 }])
+
+    expect(app.user_can_see?("101", "user-token")).to be(true)
+  end
+
   it "scopes checkout to the current workspace grant and numeric repository" do
     project = create_tenant.last
     other = create_tenant(slug: "other").last

@@ -56,7 +56,7 @@ class GithubApp
   # the code from GitHub's redirect becomes their token, and their
   # installations must include it.
   def user_can_see?(installation_id, token)
-    installations = get("/user/installations?per_page=100", token).fetch("installations")
+    installations = pages("/user/installations", "installations", token)
     installations.any? { |installation| installation["id"] == installation_id.to_i }
   end
 
