@@ -46,10 +46,15 @@ RUN apt-get update -qq && \
 ARG NODE_VERSION=26.14.0
 ARG YARN_VERSION=1.22.22
 ENV PATH=/usr/local/node/bin:$PATH
-RUN curl -sL https://github.com/nodenv/node-build/archive/master.tar.gz | tar xz -C /tmp/ && \
-    /tmp/node-build-master/bin/node-build "${NODE_VERSION}" /usr/local/node && \
-    npm install -g yarn@$YARN_VERSION && \
-    rm -rf /tmp/node-build-master
+# Node from the official release, checked against its published checksum
+RUN arch=$(dpkg --print-architecture | sed 's/amd64/x64/') && \
+    file="node-v${NODE_VERSION}-linux-${arch}.tar.gz" && \
+    cd /tmp && \
+    curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/${file}" && \
+    curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt" | grep " ${file}\$" | sha256sum -c - && \
+    mkdir -p /usr/local/node && tar -xzf "${file}" -C /usr/local/node --strip-components=1 && \
+    rm "${file}" && \
+    npm install -g yarn@$YARN_VERSION
 
 # Install application gems
 COPY vendor/* ./vendor/

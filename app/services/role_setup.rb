@@ -69,8 +69,8 @@ class RoleSetup
   def cloudformation
     self.class.cloudformation_template
         .sub(/^Parameters:\n(?:[ \t]+.*\n)+/, "")
-        .gsub("!Ref TrustedPrincipal", trusted_principal.to_json)
-        .gsub("!Ref ExternalId", @account.external_id.to_json)
+        .gsub("!Ref TrustedPrincipal", JSON.generate(trusted_principal))
+        .gsub("!Ref ExternalId", JSON.generate(@account.external_id))
   end
 
   # A link that opens the stack in the AWS console with both parameters
