@@ -29,7 +29,7 @@ class CostReport
   end
 
   def by_service
-    lines.where(dimension: "service").order(amount: :desc).group(:key).sum(:amount)
+    lines.where(dimension: "service").group(:key).sum(:amount).sort_by { |_, amount| -amount }.to_h
   end
 
   # Cost per application or category, from the managed_by tag.
