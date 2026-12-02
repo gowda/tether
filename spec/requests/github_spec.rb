@@ -26,6 +26,11 @@ RSpec.describe "GitHub connection" do
     ENV.update(old)
   end
 
+  def install
+    project.create_github_installation!(installation_id: 99, account_login: "acme",
+                                        account_type: "Organization", repository_ids: [11, 12])
+  end
+
   def turbo
     { "Accept" => Mime[:turbo_stream].to_s }
   end
@@ -51,7 +56,7 @@ RSpec.describe "GitHub connection" do
       end
 
       it "connects a repository to the application in place" do
-        project.create_github_installation!(installation_id: 99, account_login: "acme", account_type: "Organization")
+        install
         get "/apps/cache"
         expect(response.body).to include('src="/apps/cache/repository"')
         get "/apps/cache/repository"
@@ -71,7 +76,7 @@ RSpec.describe "GitHub connection" do
       end
 
       it "says under the field when the repository is not one Tether can read" do
-        project.create_github_installation!(installation_id: 99, account_login: "acme", account_type: "Organization")
+        install
         post "/apps/cache/repository", params: { repository: "acme/secret" }, headers: turbo
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include("Tether can't read acme/secret")
@@ -80,7 +85,7 @@ RSpec.describe "GitHub connection" do
     end
 
     it "lists the installation's repositories and connects one" do
-      project.create_github_installation!(installation_id: 99, account_login: "acme", account_type: "Organization")
+      install
       get "/repositories"
       expect(response.body).to include("acme/infra", "acme/web")
 
@@ -96,7 +101,9 @@ RSpec.describe "GitHub connection" do
 
   it "stores the installation when the person who installed it can see it" do
     state = GithubApp.install_url(project, return_to: "/apps/cache?connect=1")[/state=(.+)\z/, 1]
-    allow(github).to receive(:user_can_see?).with("99", "code-1").and_return(true)
+    allow(github).to receive(:user_token).with("code-1").and_return("user-token")
+    allow(github).to receive(:user_can_see?).with("99", "user-token").and_return(true)
+    allow(github).to receive(:user_repository_ids).with("99", "user-token").and_return([11, 12])
     allow(github).to receive(:installation).with("99").and_return("account" => { "login" => "acme",
                                                                                  "type" => "Organization" })
 
@@ -114,7 +121,7 @@ RSpec.describe "GitHub connection" do
   end
 
   it "forgets an installation that was removed on GitHub" do
-    project.create_github_installation!(installation_id: 99, account_login: "acme", account_type: "Organization")
+    install
     body = { action: "deleted", installation: { id: 99 } }.to_json
     signature = "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', 'hook-secret', body)}"
 

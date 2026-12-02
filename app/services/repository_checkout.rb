@@ -16,16 +16,16 @@ class RepositoryCheckout
     raise Tether::Error, "#{@repository.name}: GitHub App is not configured" unless GithubApp.configured?
 
     path = @repository.checkout_path
-    token = @github.installation_token(@repository.github)
-    url = "https://x-access-token:#{token}@github.com/#{@repository.github}.git"
+    token = @github.installation_token(@repository)
+    url = "https://github.com/#{@repository.github}.git"
+    auth = { "TETHER_GIT_AUTH" => "Authorization: Basic #{Base64.strict_encode64("x-access-token:#{token}")}" }
     if File.directory?(File.join(path, ".git"))
       git(path, "remote", "set-url", "origin", url)
     else
       FileUtils.mkdir_p(File.dirname(path))
-      run("git", "clone", "--no-checkout", url, path)
+      run(auth, "git", "--config-env=http.extraHeader=TETHER_GIT_AUTH", "clone", "--no-checkout", url, path)
     end
-    fetch_branches(path)
-    git(path, "remote", "set-url", "origin", "https://github.com/#{@repository.github}.git")
+    fetch_branches(path, auth)
     path
   end
 
@@ -33,18 +33,19 @@ class RepositoryCheckout
 
   # The collectors read branches by name, so each environment branch and
   # the default branch become local branches at the remote's head.
-  def fetch_branches(path)
+  def fetch_branches(path, auth)
     [*@repository.branches.values, @repository.default_branch].compact_blank.uniq.each do |branch|
-      git(path, "fetch", "--quiet", "--update-head-ok", "origin", "+refs/heads/#{branch}:refs/heads/#{branch}")
+      run(auth, "git", "-C", path, "--config-env=http.extraHeader=TETHER_GIT_AUTH", "fetch", "--quiet",
+          "--update-head-ok", "origin", "+refs/heads/#{branch}:refs/heads/#{branch}")
     end
   end
 
   def git(path, *)
-    run("git", "-C", path, *)
+    run({}, "git", "-C", path, *)
   end
 
-  def run(*command)
-    _output, error, status = Open3.capture3(*command)
+  def run(env, *command)
+    _output, error, status = Open3.capture3(env, *command)
     return if status.success?
 
     raise Tether::Error,

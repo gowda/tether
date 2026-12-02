@@ -15,14 +15,12 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
 
     github = GithubApp.new
     installation_id = params.expect(:installation_id)
-    unless github.user_can_see?(installation_id, params.expect(:code))
+    token = github.user_token(params.expect(:code))
+    unless github.user_can_see?(installation_id, token)
       return render(plain: "GitHub did not confirm that you can see this installation.", status: :forbidden)
     end
 
-    account = github.installation(installation_id).fetch("account")
-    project.github_installation&.destroy!
-    project.create_github_installation!(installation_id: installation_id, account_login: account["login"],
-                                        account_type: account["type"])
+    attach_installation(project, github, installation_id, token)
     redirect_to project.workspace.url(return_to), allow_other_host: true
   end
 
@@ -35,5 +33,15 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
       GithubInstallation.where(installation_id: event.dig("installation", "id")).destroy_all
     end
     head :no_content
+  end
+
+  private
+
+  def attach_installation(project, github, installation_id, token)
+    account = github.installation(installation_id).fetch("account")
+    repository_ids = github.user_repository_ids(installation_id, token)
+    project.github_installation&.destroy!
+    project.create_github_installation!(installation_id: installation_id, account_login: account["login"],
+                                        account_type: account["type"], repository_ids: repository_ids)
   end
 end

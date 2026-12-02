@@ -55,8 +55,7 @@ class GithubApp
   # Proves that the person who installed the app can see the installation:
   # the code from GitHub's redirect becomes their token, and their
   # installations must include it.
-  def user_can_see?(installation_id, code)
-    token = user_token(code)
+  def user_can_see?(installation_id, token)
     installations = get("/user/installations?per_page=100", token).fetch("installations")
     installations.any? { |installation| installation["id"] == installation_id.to_i }
   end
@@ -65,26 +64,30 @@ class GithubApp
     get("/app/installations/#{Integer(installation_id)}", jwt)
   end
 
-  def repositories(installation_id)
-    token = access_token(installation_id)
-    (1..).each_with_object([]) do |page, repos|
-      batch = get("/installation/repositories?per_page=100&page=#{page}", token).fetch("repositories")
-      repos.concat(batch.map do |r|
-        Repo.new(id: r["id"], full_name: r["full_name"], default_branch: r["default_branch"], private: r["private"])
-      end)
-      break repos if batch.size < 100
+  def user_repository_ids(installation_id, token)
+    pages("/user/installations/#{Integer(installation_id)}/repositories", "repositories", token)
+      .map { |repository| repository.fetch("id") }
+  end
+
+  def repositories(grant)
+    return [] if grant.repository_ids.empty?
+
+    token = access_token(grant.installation_id, grant.repository_ids)
+    pages("/installation/repositories", "repositories", token).filter_map do |repo|
+      next unless grant.repository_ids.include?(repo["id"])
+
+      Repo.new(id: repo["id"], full_name: repo["full_name"], default_branch: repo["default_branch"],
+               private: repo["private"])
     end
   end
 
   def installation_token(repository)
-    installation = get("/repos/#{repository}/installation", jwt)
-    access_token(installation.fetch("id"))
-  end
+    grant = GithubInstallation.find_by(id: repository.github_grant_id, project_id: repository.project_id)
+    unless grant && repository.github_id && grant.repository_ids.include?(repository.github_id)
+      raise Tether::Error, "Connect this repository through the project's current GitHub installation"
+    end
 
-  private
-
-  def access_token(installation_id)
-    post("/app/installations/#{Integer(installation_id)}/access_tokens", jwt).fetch("token")
+    access_token(grant.installation_id, [repository.github_id])
   end
 
   def user_token(code)
@@ -95,6 +98,23 @@ class GithubApp
     raise Tether::Error, "GitHub did not confirm who installed the app" if token.blank?
 
     token
+  end
+
+  private
+
+  def pages(path, key, token)
+    (1..).each_with_object([]) do |page, rows|
+      batch = get("#{path}?per_page=100&page=#{page}", token).fetch(key)
+      rows.concat(batch)
+      break rows if batch.size < 100
+    end
+  end
+
+  def access_token(installation_id, repository_ids)
+    req = Net::HTTP::Post.new("/app/installations/#{Integer(installation_id)}/access_tokens")
+    req["Content-Type"] = "application/json"
+    req.body = { repository_ids: repository_ids, permissions: { contents: "read" } }.to_json
+    request(req, jwt).fetch("token")
   end
 
   def jwt

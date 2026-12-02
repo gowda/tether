@@ -32,9 +32,9 @@ class RepositoriesController < ApplicationController
     installation = current_project.github_installation
     return redirect_to(repositories_path) unless installation
 
-    repo = GithubApp.new.repositories(installation.installation_id)
+    repo = GithubApp.new.repositories(installation)
                     .find { |r| r.id == params.expect(:github_id).to_i }
-    Repository.connect(current_project, repo) if repo
+    Repository.connect(current_project, repo, installation) if repo
     redirect_to repositories_path
   end
 
@@ -60,8 +60,8 @@ class RepositoriesController < ApplicationController
   private
 
   def available_repositories
-    connected = @repositories.filter_map(&:github_id)
-    GithubApp.new.repositories(@installation.installation_id).reject { |repo| connected.include?(repo.id) }
+    connected = @repositories.filter_map { |repo| repo.github_id if repo.github_grant_id == @installation.id }
+    GithubApp.new.repositories(@installation).reject { |repo| connected.include?(repo.id) }
   rescue Tether::Error => e
     @github_error = "GitHub did not list the repositories of this installation (#{e.message}). Try again shortly."
     []

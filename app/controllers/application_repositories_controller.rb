@@ -20,7 +20,7 @@ class ApplicationRepositoriesController < ApplicationController
     return render_form unless repo
 
     link = current_project.application_repositories.find_or_initialize_by(application: @name)
-    link.update!(repository: Repository.connect(current_project, repo))
+    link.update!(repository: Repository.connect(current_project, repo, @installation))
     render turbo_stream: turbo_stream.refresh(request_id: nil)
   end
 
@@ -36,7 +36,7 @@ class ApplicationRepositoriesController < ApplicationController
   end
 
   def choices
-    GithubApp.new.repositories(@installation.installation_id).sort_by { |repo| repo.full_name.downcase }
+    GithubApp.new.repositories(@installation).sort_by { |repo| repo.full_name.downcase }
   rescue Tether::Error => e
     @github_error = "GitHub did not list the repositories Tether can read (#{e.message}). Try again shortly."
     []

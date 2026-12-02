@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_000021) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_000022) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -111,6 +111,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000021) do
     t.string "account_type", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "repository_ids", default: [], null: false, array: true
     t.index ["installation_id"], name: "index_github_installations_on_installation_id", unique: true
     t.index ["project_id"], name: "index_github_installations_on_project_id", unique: true
   end
@@ -175,6 +176,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000021) do
     t.jsonb "branches", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "github_grant_id"
     t.index ["project_id", "github_id"], name: "index_repositories_on_project_id_and_github_id", unique: true
     t.index ["project_id", "name"], name: "index_repositories_on_project_id_and_name", unique: true
     t.index ["project_id"], name: "index_repositories_on_project_id"

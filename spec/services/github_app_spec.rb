@@ -1,0 +1,29 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe GithubApp do
+  it "scopes checkout to the current workspace grant and numeric repository" do
+    project = create_tenant.last
+    other = create_tenant(slug: "other").last
+    grant = project.create_github_installation!(installation_id: 99, repository_ids: [11])
+    other_grant = other.create_github_installation!(installation_id: 100, repository_ids: [11])
+    repo = project.repositories.create!(name: "acme/infra", github: "acme/infra", github_id: 11,
+                                        github_grant_id: grant.id)
+    app = described_class.new
+    allow(app).to receive(:jwt).and_return("app-token")
+    expect(app).to receive(:request).once do |request, token|
+      expect(request.path).to eq("/app/installations/99/access_tokens")
+      expect(JSON.parse(request.body)).to eq("repository_ids" => [11], "permissions" => { "contents" => "read" })
+      expect(token).to eq("app-token")
+      { "token" => "repo-token" }
+    end
+
+    expect(app.installation_token(repo)).to eq("repo-token")
+    repo.github_grant_id = other_grant.id
+    expect { app.installation_token(repo) }.to raise_error(Tether::Error, /current GitHub installation/)
+    repo.github_grant_id = grant.id
+    grant.destroy!
+    expect { app.installation_token(repo) }.to raise_error(Tether::Error, /current GitHub installation/)
+  end
+end
