@@ -51,11 +51,31 @@ module Tether
         parsed = parse(attributes[key])
         plain[key] = select(parsed, shape).to_json if parsed
       end
-      if type == "aws_sns_topic_subscription"
-        endpoint = subscription_identity(attributes["protocol"], attributes["endpoint"])
-        plain["endpoint"] = endpoint if endpoint
+      plain.merge(identities(type, attributes))
+    end
+
+    def identities(type, attributes)
+      case type
+      when "aws_sns_topic_subscription"
+        { "endpoint" => subscription_identity(attributes["protocol"], attributes["endpoint"]) }.compact
+      when "aws_ecr_repository"
+        { "repository_url" => ecr_identity(attributes["repository_url"], attributes["arn"]) }.compact
+      else {}
       end
-      plain
+    end
+
+    ECR_NAME = %r{[a-z0-9]+(?:[._/-][a-z0-9]+)*}
+    ECR_URL = %r{\A(?:\d{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com(?:\.cn)?|public\.ecr\.aws)/#{ECR_NAME}\z}
+    ECR_ARN = %r{\Aarn:(aws|aws-us-gov|aws-cn):ecr:([a-z0-9-]+):(\d{12}):repository/(#{ECR_NAME})\z}
+
+    def ecr_identity(url, arn)
+      return url if ECR_URL.match?(url.to_s)
+
+      match = ECR_ARN.match(arn.to_s)
+      return unless match
+
+      partition, region, account, name = match.captures
+      "#{account}.dkr.ecr.#{region}.amazonaws.com#{'.cn' if partition == 'aws-cn'}/#{name}"
     end
 
     def subscription_identity(protocol, endpoint)
