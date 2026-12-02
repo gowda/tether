@@ -1,4 +1,8 @@
 <% content_for :title, "Drift" %>
+<% unless Rails.configuration.x.drift_detection %>
+  <h1>Drift</h1>
+  <p>Drift detection isn't available yet.</p>
+<% else %>
 <% if @repositories.empty? %>
   <h1>Drift</h1>
   <div class="action-row">
@@ -37,5 +41,6 @@
       </section>
     <% end %>
   </div>
+<% end %>
 <% end %>
 <% end %>

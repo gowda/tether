@@ -5,6 +5,7 @@
 These rules define what Tether does for a workspace. The code alone does not show them.
 
 - Tether must not change AWS. Each workspace grants Tether only the AWS `ReadOnlyAccess` policy.
+- Drift detection stays off. Tenant Terraform must not run in the app's worker. `docs/drift-runner.md` describes the isolated runner that must exist first.
 - Each workspace uses the subdomain `<slug>.<host>`. Tether follows the Sentry model, which isolates each workspace at its own host.
 - Tether is multi-tenant, and each workspace is a tenant. All workspaces share one database, so scope every query to the current workspace.
 - Do not store static AWS credentials. Assume the `TetherReadOnly` role with the external ID of the account. Tether is a hosted service, so it holds no long-lived credentials.

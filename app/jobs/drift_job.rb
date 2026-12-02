@@ -7,6 +7,8 @@ class DriftJob < TrackedJob
   limits_concurrency key: ->(repository, environment) { "drift-#{repository.id}-#{environment}" }
 
   def perform(repository, environment)
+    return unless Rails.configuration.x.drift_detection
+
     track do |run|
       account = account_for(repository, environment)
       branch = repository.branch_for(environment) or raise "no branch for #{environment} in #{repository.name}"

@@ -237,10 +237,13 @@ RSpec.describe "Pages" do
     expect(SyncRun.latest(project, "discovery", account.slug)).to be_nil
   end
 
-  it "explains that drift needs code when no repository is connected" do
-    project.repositories.destroy_all
-    get drift_path
-    expect(response.body).to include("Connect repository")
+  it "keeps drift unavailable without starting Terraform" do
+    expect(TerraformPlan).not_to receive(:new)
+    expect { post drift_check_path }.not_to have_enqueued_job(DriftJob)
+    follow_redirect!
+    expect(response.body).to include("Drift detection isn't available yet.")
+
+    DriftJob.perform_now(project.repositories.first, "develop")
   end
 
   it "rejects category rules that do not parse" do
