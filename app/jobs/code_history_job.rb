@@ -9,8 +9,10 @@ class CodeHistoryJob < TrackedJob
   def perform(repository)
     track do |run|
       project_context = ProjectContext.new(repository.project)
-      map_code(repository, project_context, run)
-      read_history(repository, project_context, run)
+      RepositoryCheckout.new(repository).open do |path|
+        map_code(repository, project_context, run, path)
+        read_history(repository, project_context, run, path)
+      end
     end
   end
 
@@ -20,8 +22,7 @@ class CodeHistoryJob < TrackedJob
     [repository.project, "history", repository.name]
   end
 
-  def map_code(repository, project_context, run)
-    path = RepositoryCheckout.new(repository).prepare
+  def map_code(repository, project_context, run, path)
     CodeMap.new(repository, project_context: project_context).refresh(path).each do |result|
       levels = CodeMapping::LEVELS.filter_map { |level| "#{result.levels[level]} #{level}" if result.levels[level] }
       run.say("#{result.environment.presence || 'all environments'} (#{result.branch}): " \
@@ -29,8 +30,9 @@ class CodeHistoryJob < TrackedJob
     end
   end
 
-  def read_history(repository, project_context, run)
+  def read_history(repository, project_context, run, path)
     config_repository = project_context.config.repository(repository.name)
+    config_repository.path = path
     Tether::Collectors::History.new(store: project_context.store).collect(config_repository).each do |result|
       run.say("#{result.environment} (#{result.branch}): #{result.located} of #{result.addresses} blocks found")
     end

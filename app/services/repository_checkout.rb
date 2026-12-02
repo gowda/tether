@@ -1,35 +1,40 @@
 # frozen_string_literal: true
 
 require "open3"
+require "tmpdir"
 
-# Keeps a clone of a repository with every environment branch, for the
-# history collector and terraform. A local path is used as it is.
+# A remote checkout belongs to one job on the worker that created it.
 class RepositoryCheckout
   def initialize(repository, github: GithubApp.new)
     @repository = repository
     @github = github
   end
 
-  def prepare
-    return @repository.local_path if @repository.local_path.present?
+  def self.purge_legacy!
+    path = Rails.root.join("storage/repos")
+    FileUtils.remove_entry_secure(path) if path.exist?
+  end
+
+  def open
+    return yield @repository.local_path if @repository.local_path.present?
 
     raise Tether::Error, "#{@repository.name}: GitHub App is not configured" unless GithubApp.configured?
 
-    path = @repository.checkout_path
-    token = @github.installation_token(@repository)
-    url = "https://github.com/#{@repository.github}.git"
-    auth = { "TETHER_GIT_AUTH" => "Authorization: Basic #{Base64.strict_encode64("x-access-token:#{token}")}" }
-    if File.directory?(File.join(path, ".git"))
-      git(path, "remote", "set-url", "origin", url)
-    else
-      FileUtils.mkdir_p(File.dirname(path))
-      run(auth, "git", "--config-env=http.extraHeader=TETHER_GIT_AUTH", "clone", "--no-checkout", url, path)
+    Dir.mktmpdir("tether-repository-#{@repository.id}-") do |path|
+      clone(path)
+      yield path
     end
-    fetch_branches(path, auth)
-    path
   end
 
   private
+
+  def clone(path)
+    token = @github.installation_token(@repository)
+    url = "https://github.com/#{@repository.github}.git"
+    auth = { "TETHER_GIT_AUTH" => "Authorization: Basic #{Base64.strict_encode64("x-access-token:#{token}")}" }
+    run(auth, "git", "--config-env=http.extraHeader=TETHER_GIT_AUTH", "clone", "--no-checkout", url, path)
+    fetch_branches(path, auth)
+  end
 
   # The collectors read branches by name, so each environment branch and
   # the default branch become local branches at the remote's head.
@@ -38,10 +43,6 @@ class RepositoryCheckout
       run(auth, "git", "-C", path, "--config-env=http.extraHeader=TETHER_GIT_AUTH", "fetch", "--quiet",
           "--update-head-ok", "origin", "+refs/heads/#{branch}:refs/heads/#{branch}")
     end
-  end
-
-  def git(path, *)
-    run({}, "git", "-C", path, *)
   end
 
   def run(env, *command)

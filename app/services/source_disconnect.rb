@@ -67,16 +67,5 @@ class SourceDisconnect
     runs = SyncRun.where(project_id: @project_id)
     runs.where(kind: %w[state history], subject: @source.name).delete_all
     runs.where(kind: "drift", subject: environments.map { |environment| "#{@source.name}-#{environment}" }).delete_all
-    remove_checkout
-  end
-
-  def remove_checkout
-    return if @source.local_path.present?
-
-    root = Rails.root.join("storage", "repos", @project_id.to_s)
-    path = Pathname.new(@source.checkout_path).expand_path
-    return unless path.to_s.start_with?("#{root}/") && path.exist?
-
-    FileUtils.remove_entry_secure(path)
   end
 end

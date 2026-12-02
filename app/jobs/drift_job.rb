@@ -12,8 +12,10 @@ class DriftJob < TrackedJob
     track do |run|
       account = account_for(repository, environment)
       branch = repository.branch_for(environment) or raise "no branch for #{environment} in #{repository.name}"
-      RepositoryCheckout.new(repository).prepare
-      findings = TerraformPlan.new(repository, branch, AwsSession.new(account).env, log: ->(l) { run.say(l) }).drift
+      findings = RepositoryCheckout.new(repository).open do |path|
+        log = ->(line) { run.say(line) }
+        TerraformPlan.new(repository, branch, AwsSession.new(account).env, log: log, checkout_path: path).drift
+      end
       record(repository, environment, findings)
       run.say("#{findings.size} resources drifted")
     end

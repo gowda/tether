@@ -5,8 +5,9 @@ require "open3"
 # A refresh-only Terraform plan in a throwaway worktree of a repository
 # branch. Returns each resource whose live state differs from state.
 class TerraformPlan
-  def initialize(repository, branch, env, log:)
+  def initialize(repository, branch, env, log:, checkout_path:)
     @repository = repository
+    @checkout_path = checkout_path
     @branch = branch
     @env = env.merge("TF_IN_AUTOMATION" => "1", "TF_INPUT" => "0")
     @log = log
@@ -49,7 +50,7 @@ class TerraformPlan
   end
 
   def git(*)
-    run!(@repository.checkout_path, "git", *)
+    run!(@checkout_path, "git", *)
   end
 
   def run!(dir, *command)
