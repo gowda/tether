@@ -2,7 +2,7 @@
 # its tags and the resources on either side of it.
 class DetailsController < ApplicationController
   def show
-    @item = workspace.find_item_by_slug(params[:slug].to_s)
+    @item = project_context.find_item_by_slug(params[:slug].to_s)
     raise ActiveRecord::RecordNotFound, "no resource #{params[:slug]}" unless @item
 
     @rows = environment_rows(@item.state)
@@ -27,7 +27,7 @@ class DetailsController < ApplicationController
   def topology_node(row)
     return unless row
 
-    @topology = workspace.topology(row["repository"], row["environment"])
+    @topology = project_context.topology(row["repository"], row["environment"])
     @topology.nodes.find { |node| node.rows.any? { |r| r["address"] == row["address"] } }
   end
 end

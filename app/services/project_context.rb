@@ -1,6 +1,6 @@
 # Everything Tether knows, assembled for one request or one job: the
 # configuration of the library, the index and the catalog.
-class Workspace
+class ProjectContext
   CATEGORIES_KEY = "categories_yml".freeze
 
   attr_reader :project

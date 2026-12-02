@@ -19,7 +19,7 @@ module TenantHelpers
     account = project.aws_accounts.create!(name: "develop", account_id: "111111111111")
     repository = project.repositories.create!(name: "shop", github: "acme/shop", terraform_dir: "infra",
                                               branches: { "develop" => "develop" })
-    project.set_setting(Workspace::CATEGORIES_KEY, Rails.root.join("spec/fixtures/categories.yml").read)
+    project.set_setting(ProjectContext::CATEGORIES_KEY, Rails.root.join("spec/fixtures/categories.yml").read)
     load_shop_state(project, account, repository)
     discovery = Tether::Discovery.read(Rails.root.join("spec/fixtures/discovery.json").to_s)
     IndexStore.new(project).replace_inventory("develop", discovery.resources.map { |r| r.transform_keys(&:to_sym) })
@@ -29,8 +29,8 @@ module TenantHelpers
   def load_shop_state(project, account, repository)
     source = repository.state_sources.create!(key: "shop.tfstate", environment: "develop", aws_account: account,
                                               content: Rails.root.join("spec/fixtures/shop.tfstate").read)
-    workspace = Workspace.new(project)
-    Tether::Collectors::State.new(config: workspace.config, store: workspace.store, s3_client: nil)
-                             .load(workspace.config.account("develop"), source.key, source.content)
+    project_context = ProjectContext.new(project)
+    Tether::Collectors::State.new(config: project_context.config, store: project_context.store, s3_client: nil)
+                             .load(project_context.config.account("develop"), source.key, source.content)
   end
 end

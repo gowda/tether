@@ -5,10 +5,10 @@ class StateSyncJob < TrackedJob
 
   def perform(repository, map_code: true)
     track(repository.project, "state", repository.name) do |run|
-      workspace = Workspace.new(repository.project)
+      project_context = ProjectContext.new(repository.project)
       sessions = {}
       repository.state_sources.includes(:aws_account).find_each do |source|
-        read(source, workspace, run, sessions)
+        read(source, project_context, run, sessions)
       end
     end
     CodeHistoryJob.perform_later(repository) if map_code
@@ -16,10 +16,11 @@ class StateSyncJob < TrackedJob
 
   private
 
-  def read(source, workspace, run, sessions)
+  def read(source, project_context, run, sessions)
     account = source.aws_account
-    collector = Tether::Collectors::State.new(config: workspace.config, store: workspace.store, s3_client: nil)
-    count = collector.load(workspace.config.account(account.slug), source.key, content(source, account, sessions))
+    collector = Tether::Collectors::State.new(config: project_context.config,
+                                              store: project_context.store, s3_client: nil)
+    count = collector.load(project_context.config.account(account.slug), source.key, content(source, account, sessions))
     source.update!(resources_count: count, read_at: Time.current, error: nil)
     run.say("#{source.environment}: #{count} resources in the state")
   rescue Aws::Errors::ServiceError, Tether::Error, JSON::ParserError => e

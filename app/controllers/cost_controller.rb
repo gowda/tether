@@ -1,7 +1,7 @@
 # What the AWS bill pays for, by business capability.
 class CostController < ApplicationController
   def show
-    @report = CostReport.new(current_project, workspace, month: params[:month])
+    @report = CostReport.new(current_project, project_context, month: params[:month])
     @capabilities = current_project.capabilities.order(:name)
   end
 

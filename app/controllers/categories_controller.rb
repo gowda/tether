@@ -2,13 +2,13 @@
 # application a resource without Terraform state belongs to.
 class CategoriesController < ApplicationController
   def edit
-    @yaml = workspace.categories_yaml
+    @yaml = project_context.categories_yaml
   end
 
   def update
     @yaml = params.expect(categories: [:yaml])[:yaml].to_s
     CategoryRules.validate!(@yaml)
-    current_project.set_setting(Workspace::CATEGORIES_KEY, @yaml)
+    current_project.set_setting(ProjectContext::CATEGORIES_KEY, @yaml)
     redirect_to edit_categories_path
   rescue CategoryRules::Invalid => e
     @error = e.message
@@ -19,16 +19,16 @@ class CategoriesController < ApplicationController
   # them under their suggested names, or a category for the selected
   # resources.
   def accept
-    rules = CategoryRules.new(workspace.categories_yaml)
+    rules = CategoryRules.new(project_context.categories_yaml)
     add_rules(rules)
-    current_project.set_setting(Workspace::CATEGORIES_KEY, rules.to_yaml)
+    current_project.set_setting(ProjectContext::CATEGORIES_KEY, rules.to_yaml)
     redirect_to params[:from] == "suggestion" ? application_path(chosen_category) : uncategorized_path
   end
 
   private
 
   def add_rules(rules)
-    suggestions = ApplicationSuggestions.new(workspace)
+    suggestions = ApplicationSuggestions.new(project_context)
     if params[:arns].present?
       rules.add_arns(chosen_category, Array(params[:arns]))
     elsif params[:all]

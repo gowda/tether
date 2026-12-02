@@ -24,7 +24,7 @@ class HealthJob < TrackedJob
   # Compares each service's desired count from Terraform state with the
   # tasks discovery found running.
   def short_services(account)
-    running = Workspace.new(account.project).tasks.group_by { |task| task.dig("details", "group") }
+    running = ProjectContext.new(account.project).tasks.group_by { |task| task.dig("details", "group") }
     services = StateResource.managed.where(project: account.project, account: account.slug, tf_type: "aws_ecs_service")
     services.filter_map do |service|
       name = service.tf_attributes["name"]

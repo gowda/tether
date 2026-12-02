@@ -39,7 +39,7 @@ RSpec.describe "GitHub connection" do
     context "with an application" do
       before do
         rules = "categories:\n  cache:\n    - tags: { managed_by: cache/infra }\n"
-        project.set_setting(Workspace::CATEGORIES_KEY, rules)
+        project.set_setting(ProjectContext::CATEGORIES_KEY, rules)
       end
 
       it "offers the install in the dialog, returning to the application with the dialog open" do

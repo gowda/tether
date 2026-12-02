@@ -15,7 +15,7 @@ module FlowHelper
     content = safe_join([node_icon(node), label])
     arn = node_arn(node)
     options = { class: classes, title: topology.name(node) }
-    workspace.item?(arn) ? link_to(content, resource_path_for(arn), options) : tag.div(content, **options)
+    project_context.item?(arn) ? link_to(content, resource_path_for(arn), options) : tag.div(content, **options)
   end
 
   def flow_support(topology, edge)
@@ -24,7 +24,7 @@ module FlowHelper
     arn = node_arn(node)
     content = safe_join([node_icon(node, small: true), tag.span(text)])
     options = { class: "sup", title: topology.name(node) }
-    workspace.item?(arn) ? link_to(content, resource_path_for(arn), options) : tag.div(content, **options)
+    project_context.item?(arn) ? link_to(content, resource_path_for(arn), options) : tag.div(content, **options)
   end
 
   def owner_note(node)

@@ -14,7 +14,7 @@ module ResourceRowsHelper
   # Links its description already shows are left out.
   def relation_lines(item, described = describe_item(item))
     shown = described.related.values.flatten(1).map(&:last)
-    lines = relation_arns(workspace.relations, item.arn, shown).reject { |_, arns| arns.empty? }
+    lines = relation_arns(project_context.relations, item.arn, shown).reject { |_, arns| arns.empty? }
     lines.transform_values { |arns| arns.map { |arn, note| related_link(arn, note) } }
   end
 
@@ -39,13 +39,13 @@ module ResourceRowsHelper
   delegate :service_name, to: :"Tether::Describer"
 
   def related_link(arn, note = nil)
-    related = workspace.find_item(arn)
+    related = project_context.find_item(arn)
     name = related ? describe_item(related).title : Tether::Catalog.short_name(arn)
     [note ? "#{name} (#{note})" : name, arn]
   end
 
   def hidden?(arn)
-    workspace.find_item(arn)&.source == :hidden
+    project_context.find_item(arn)&.source == :hidden
   end
 
   def tag_pills(tags)

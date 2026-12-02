@@ -1,6 +1,6 @@
 <% content_for :title, "Hidden" %>
 <h1>Hidden</h1>
-<p class="small muted"><%= number_with_delimiter(workspace.hidden.size) %> resources AWS creates or manages for you. They stay out of every other view.</p>
+<p class="small muted"><%= number_with_delimiter(project_context.hidden.size) %> resources AWS creates or manages for you. They stay out of every other view.</p>
 <% @groups.each do |reason, list| %>
   <details>
     <summary><b><%= reason.to_s.upcase_first %></b> <span class="muted">· <%= number_with_delimiter(list.size) %></span></summary>

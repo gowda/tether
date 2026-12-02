@@ -18,7 +18,7 @@ RSpec.describe "Pages" do
   end
 
   it "renders every page over the shop fixtures" do
-    item = Workspace.new(project).items.find { |i| i.source == :terraform }
+    item = ProjectContext.new(project).items.find { |i| i.source == :terraform }
     paths = ["/", "/apps/shop", "/apps/shop?tab=events", "/apps/shop?tab=schedules", "/apps/shop?tab=monitoring",
              "/uncategorized", "/hidden", "/search?q=shop", "/categories/edit", "/accounts", "/accounts/#{account.id}",
              "/accounts/#{account.id}?setup=cloudformation", "/accounts/#{account.id}?setup=manual",
@@ -32,13 +32,13 @@ RSpec.describe "Pages" do
 
   it "counts what the catalog finds" do
     get "/"
-    summary = ProjectSummary.new(Workspace.new(project), environment: "develop")
+    summary = ProjectSummary.new(ProjectContext.new(project), environment: "develop")
     expect(response.body).to include(summary.tracked.to_s)
     expect(summary.tracked).to be_positive
   end
 
   it "generates import blocks for discovered resources" do
-    item = Workspace.new(project).items.find { |i| i.discovered && Tether::TerraformImport.supported?(i.resource_type) }
+    item = ProjectContext.new(project).items.find { |i| i.discovered && Tether::TerraformImport.supported?(i.resource_type) }
     get new_terraform_path(arns: [item.arn])
     expect(response.body).to include("import {")
   end
@@ -109,7 +109,7 @@ RSpec.describe "Pages" do
              params: { state_source: { file: flow_file, environment: "uat" } }, headers: turbo
       end.to have_enqueued_job(StateSyncJob).with(repository)
       source = repository.state_sources.find_by!(environment: "uat")
-      config = Workspace.new(project).config
+      config = ProjectContext.new(project).config
       expect(config.repository_for_state_key(source.key)).to eq("Acme/Flow")
       expect(config.environment_for_state_key(source.key, config.account(account.slug))).to eq("uat")
     end
@@ -248,20 +248,20 @@ RSpec.describe "Pages" do
 
   it "accepts all suggested applications into the project's rules" do
     post accept_categories_path, params: { all: true }
-    expect(project.setting(Workspace::CATEGORIES_KEY)).to include("categories")
+    expect(project.setting(ProjectContext::CATEGORIES_KEY)).to include("categories")
   end
 
   it "shows every resource of a suggested application" do
-    suggestion = ApplicationSuggestions.new(Workspace.new(project)).list.first
+    suggestion = ApplicationSuggestions.new(ProjectContext.new(project)).list.first
     get suggestion_path(suggestion.id)
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(*suggestion.items.map { |item| ERB::Util.html_escape(item.name) })
   end
 
   it "accepts one suggested application under the name the customer chose" do
-    suggestion = ApplicationSuggestions.new(Workspace.new(project)).list.first
+    suggestion = ApplicationSuggestions.new(ProjectContext.new(project)).list.first
     post accept_categories_path, params: { suggestion: suggestion.id, category: "Payments" }
-    expect(YAML.safe_load(project.setting(Workspace::CATEGORIES_KEY))["categories"]).to have_key("Payments")
+    expect(YAML.safe_load(project.setting(ProjectContext::CATEGORIES_KEY))["categories"]).to have_key("Payments")
     expect(response).to redirect_to(uncategorized_path)
   end
 end

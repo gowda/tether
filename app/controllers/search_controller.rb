@@ -4,7 +4,7 @@ class SearchController < ApplicationController
 
   def show
     @query = params[:q].to_s.strip
-    @results = @query.empty? ? [] : workspace.items.select { |item| match?(item, @query.downcase) }.first(LIMIT)
+    @results = @query.empty? ? [] : project_context.items.select { |item| match?(item, @query.downcase) }.first(LIMIT)
   end
 
   private

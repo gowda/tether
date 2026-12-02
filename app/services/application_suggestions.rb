@@ -11,8 +11,8 @@ class ApplicationSuggestions
   GENERIC_PREFIXES = %w[aws default ecs eks cdk terraform tf main log logs alarm alarms dev develop staging stage
                         uat test prod production].freeze
 
-  def initialize(workspace)
-    @workspace = workspace
+  def initialize(project_context)
+    @project_context = project_context
   end
 
   def list
@@ -29,8 +29,8 @@ class ApplicationSuggestions
   end
 
   # How many parts the owners in a suggestion bring with them.
-  def self.parts(workspace, suggestion)
-    suggestion.items.sum { |item| workspace.relations.parts(item.arn).size }
+  def self.parts(project_context, suggestion)
+    suggestion.items.sum { |item| project_context.relations.parts(item.arn).size }
   end
 
   def find(id)
@@ -51,16 +51,16 @@ class ApplicationSuggestions
 
   # Uncategorized resources that no other uncategorized resource owns.
   def uncategorized_owners
-    uncategorized = @workspace.uncategorized.to_set(&:arn)
-    @workspace.uncategorized.reject do |item|
+    uncategorized = @project_context.uncategorized.to_set(&:arn)
+    @project_context.uncategorized.reject do |item|
       item.resource_type == "ecs:task" ||
-        @workspace.relations.owners(item.arn).any? { |arn| uncategorized.include?(arn) }
+        @project_context.relations.owners(item.arn).any? { |arn| uncategorized.include?(arn) }
     end
   end
 
   def chains(items)
     by_arn = items.index_by(&:arn)
-    @workspace.store.inventory.select { |row| row.dig("details", "target_groups") }.filter_map do |row|
+    @project_context.store.inventory.select { |row| row.dig("details", "target_groups") }.filter_map do |row|
       arns = [row["arn"], *%w[listeners target_groups services task_definitions].flat_map { |k| row["details"][k] }]
       members = arns.uniq.filter_map { |arn| by_arn[arn] }
       next if members.size < 2

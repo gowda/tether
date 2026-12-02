@@ -1,9 +1,9 @@
 # Monthly cost by application and capability. Cost Explorer splits a bill
 # by the managed_by tag; each tag value maps to the application it names.
 class CostReport
-  def initialize(project, workspace, month: nil)
+  def initialize(project, project_context, month: nil)
     @project = project
-    @workspace = workspace
+    @project_context = project_context
     @month = month.present? ? Date.parse("#{month}-01") : months.first
   rescue Date::Error
     @month = months.first
@@ -71,6 +71,6 @@ class CostReport
   end
 
   def repositories
-    @repositories ||= @workspace.repository_names.to_set
+    @repositories ||= @project_context.repository_names.to_set
   end
 end

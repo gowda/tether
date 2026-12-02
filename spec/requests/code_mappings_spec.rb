@@ -5,7 +5,7 @@ RSpec.describe "Code mappings" do
   let(:project) { tenant[2] }
   let!(:account) { load_shop(project) }
   let(:repository) { project.repositories.find_by!(name: "shop") }
-  let(:arns) { Workspace.new(project).items.select { |i| i.discovered && i.state.empty? }.first(2).map(&:arn) }
+  let(:arns) { ProjectContext.new(project).items.select { |i| i.discovered && i.state.empty? }.first(2).map(&:arn) }
   let!(:mapping) do
     repository.code_mappings.create!(project: project, environment: "", path: "infra/main.tf", first_line: 1,
                                      last_line: 3, branch: "main", block_address: "aws_s3_bucket.assets",

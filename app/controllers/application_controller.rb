@@ -5,7 +5,7 @@ class ApplicationController < ActionController::Base
   before_action :require_member
 
   helper_method :current_customer, :current_user, :current_project, :current_environment, :environments,
-                :workspace
+                :project_context
 
   private
 
@@ -53,8 +53,8 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def workspace
-    @workspace ||= Workspace.new(current_project)
+  def project_context
+    @project_context ||= ProjectContext.new(current_project)
   end
 
   def require_project

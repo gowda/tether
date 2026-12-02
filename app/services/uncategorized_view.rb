@@ -4,21 +4,21 @@
 class UncategorizedView
   attr_reader :service, :group_by
 
-  def initialize(workspace, service:, group_by:)
-    @workspace = workspace
+  def initialize(project_context, service:, group_by:)
+    @project_context = project_context
     @service = service.presence
     @group_by = group_by.presence || "managed_by"
   end
 
   def all
-    @workspace.uncategorized
+    @project_context.uncategorized
   end
 
   def items
     @items ||= begin
       filtered = service ? all.select { |item| item.service == service } : all
       arns = filtered.to_set(&:arn)
-      filtered.reject { |item| @workspace.relations.owners(item.arn).any? { |arn| arns.include?(arn) } }
+      filtered.reject { |item| @project_context.relations.owners(item.arn).any? { |arn| arns.include?(arn) } }
     end
   end
 
@@ -37,6 +37,6 @@ class UncategorizedView
   end
 
   def suggestions
-    @suggestions ||= ApplicationSuggestions.new(@workspace).list
+    @suggestions ||= ApplicationSuggestions.new(@project_context).list
   end
 end

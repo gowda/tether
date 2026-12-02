@@ -61,9 +61,9 @@
           <div class="row-between"><h2>Code origin</h2>
             <% if (url = github_blob_url(mapping.repository.github, mapping_block(mapping))) %><%= link_to "Open on GitHub ↗", url, target: "_blank", rel: "noopener" %><% end %></div>
           <p class="small"><span class="badge <%= 'ok' unless mapping.level == 'ambiguous' %>"><%= mapping_level_label(mapping) %></span>
-            <%= link_to mapping.repository.name, application_path(workspace.application_for(mapping.repository)) %><%= " · #{mapping.environment}" if mapping.environment.present? %></p>
+            <%= link_to mapping.repository.name, application_path(project_context.application_for(mapping.repository)) %><%= " · #{mapping.environment}" if mapping.environment.present? %></p>
           <% if mapping.level == "ambiguous" %>
-            <p class="small">This block could describe <%= pluralize(mapping.candidates.size, "resource") %>, this one among them. <%= link_to "Pick the right one", application_path(workspace.application_for(mapping.repository), anchor: dom_id(mapping)) %>.</p>
+            <p class="small">This block could describe <%= pluralize(mapping.candidates.size, "resource") %>, this one among them. <%= link_to "Pick the right one", application_path(project_context.application_for(mapping.repository), anchor: dom_id(mapping)) %>.</p>
           <% end %>
           <p class="small mono"><%= block_location(mapping.repository.github, mapping_block(mapping), mapping.block_address) %></p>
           <% if mapping.code.present? %><div class="code"><%= numbered_code(mapping.code, mapping.first_line) %></div><% end %>

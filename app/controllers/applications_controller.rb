@@ -5,9 +5,9 @@ class ApplicationsController < ApplicationController
            "monitoring" => "Monitoring" }.freeze
 
   def show
-    @name = workspace.application_named(params[:slug]) or raise ActiveRecord::RecordNotFound
-    @items = workspace.items_in(@name)
-    @repository = workspace.repository_for(@name)
+    @name = project_context.application_named(params[:slug]) or raise ActiveRecord::RecordNotFound
+    @items = project_context.items_in(@name)
+    @repository = project_context.repository_for(@name)
     @tab = TABS.key?(params[:tab]) ? params[:tab] : "flow"
     return render(:category) unless @items.any? { |item| item.source == :terraform }
 
@@ -17,8 +17,8 @@ class ApplicationsController < ApplicationController
   private
 
   def load_flow
-    @topology = workspace.topology(@name, current_environment)
+    @topology = project_context.topology(@name, current_environment)
     @flow = RequestFlow.new(@topology)
-    @summary = ProjectSummary.new(workspace, environment: current_environment).application(@name)
+    @summary = ProjectSummary.new(project_context, environment: current_environment).application(@name)
   end
 end

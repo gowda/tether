@@ -27,7 +27,7 @@
           <% capability.categories.each do |name| %><tr><td><%= link_to name, application_path(name) %></td><td class="num"><%= money(@report.by_category.fetch(name, 0), unit) %></td></tr><% end %>
         </tbody></table>
         <%= form_with model: capability, url: capability_path(capability), method: :patch, class: "row" do |f| %>
-          <%= f.select :categories, (workspace.repository_names + workspace.category_names).uniq, { selected: capability.categories }, multiple: true, size: 5 %>
+          <%= f.select :categories, (project_context.repository_names + project_context.category_names).uniq, { selected: capability.categories }, multiple: true, size: 5 %>
           <%= f.submit "Save", class: "btn" %>
         <% end %>
         <%= button_to "Remove", capability_path(capability), method: :delete, class: "btn" %>
@@ -35,7 +35,7 @@
     <% end %>
     <%= form_with model: Capability.new, url: capabilities_path, class: "row" do |f| %>
       <%= f.text_field :name, placeholder: "New capability, such as Checkout", "aria-label": "Capability name" %>
-      <%= f.select :categories, (workspace.repository_names + workspace.category_names).uniq, {}, multiple: true, size: 4, "aria-label": "Applications" %>
+      <%= f.select :categories, (project_context.repository_names + project_context.category_names).uniq, {}, multiple: true, size: 4, "aria-label": "Applications" %>
       <%= f.submit "Add capability", class: "btn" %>
     <% end %>
   </section>

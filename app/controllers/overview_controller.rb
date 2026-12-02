@@ -2,6 +2,6 @@
 # attention, and the AWS services in use.
 class OverviewController < ApplicationController
   def show
-    @summary = ProjectSummary.new(workspace, environment: current_environment)
+    @summary = ProjectSummary.new(project_context, environment: current_environment)
   end
 end

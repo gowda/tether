@@ -19,7 +19,7 @@ module SuggestionsHelper
 
   # "12 resources" or "12 resources and the 30 they own"
   def suggestion_size(suggestion)
-    parts = ApplicationSuggestions.parts(workspace, suggestion)
+    parts = ApplicationSuggestions.parts(project_context, suggestion)
     count = pluralize(number_with_delimiter(suggestion.items.size), "resource")
     parts.positive? ? "#{count} and the #{number_with_delimiter(parts)} they own" : count
   end

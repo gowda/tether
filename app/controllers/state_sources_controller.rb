@@ -14,14 +14,14 @@ class StateSourcesController < ApplicationController
     return render_section(source, status: :unprocessable_content) unless source.save
 
     current = [source.aws_account.slug, source.key]
-    workspace.store.replace_state(*previous, []) if previous.all? && previous != current
+    project_context.store.replace_state(*previous, []) if previous.all? && previous != current
     read_state
     render_section(new_source)
   end
 
   def destroy
     source = @repository.state_sources.find(params.expect(:id))
-    workspace.store.replace_state(source.aws_account.slug, source.key, [])
+    project_context.store.replace_state(source.aws_account.slug, source.key, [])
     source.destroy!
     CodeHistoryJob.perform_later(@repository)
     render_section(new_source)

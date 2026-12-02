@@ -3,9 +3,9 @@
 class ProjectSummary
   App = Struct.new(:name, :repository, :tracked, :drifted, :signals, :cost, :capabilities, keyword_init: true)
 
-  def initialize(workspace, environment:)
-    @workspace = workspace
-    @project = workspace.project
+  def initialize(project_context, environment:)
+    @project_context = project_context
+    @project = project_context.project
     @environment = environment
   end
 
@@ -14,20 +14,21 @@ class ProjectSummary
   end
 
   def uncategorized
-    @workspace.uncategorized.size
+    @project_context.uncategorized.size
   end
 
   def hidden
-    @workspace.hidden.size
+    @project_context.hidden.size
   end
 
   def applications
-    (@workspace.repository_names + @workspace.linked_applications.values).uniq.map { |name| application(name) }
+    names = @project_context.repository_names + @project_context.linked_applications.values
+    names.uniq.map { |name| application(name) }
   end
 
   def application(name)
-    App.new(name: name, repository: @workspace.repository_for(name),
-            tracked: @workspace.items_in(name).size,
+    App.new(name: name, repository: @project_context.repository_for(name),
+            tracked: @project_context.items_in(name).size,
             drifted: drift.fetch(name, 0), signals: signals_for(name),
             cost: cost_report.any? ? cost_report.by_category.fetch(name, 0) : nil,
             capabilities: @project.capabilities.select { |c| c.categories.include?(name) }.map(&:name))
@@ -52,17 +53,17 @@ class ProjectSummary
   end
 
   def discovered_at
-    @project.aws_accounts.filter_map { |a| @workspace.store.meta("discovery:#{a.account_id}") }.max
+    @project.aws_accounts.filter_map { |a| @project_context.store.meta("discovery:#{a.account_id}") }.max
   end
 
   def cost_report
-    @cost_report ||= CostReport.new(@project, @workspace)
+    @cost_report ||= CostReport.new(@project, @project_context)
   end
 
   private
 
   def items
-    @workspace.items
+    @project_context.items
   end
 
   def drift
@@ -70,7 +71,7 @@ class ProjectSummary
   end
 
   def signals_for(name)
-    arns = @workspace.items_in(name).to_set(&:arn)
+    arns = @project_context.items_in(name).to_set(&:arn)
     signals.select { |signal| arns.include?(signal.arn) }
   end
 end

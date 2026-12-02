@@ -6,9 +6,9 @@ require "open3"
 class CodeMap
   Result = Struct.new(:environment, :branch, :blocks, :levels, keyword_init: true)
 
-  def initialize(repository, workspace: Workspace.new(repository.project))
+  def initialize(repository, project_context: ProjectContext.new(repository.project))
     @repository = repository
-    @workspace = workspace
+    @project_context = project_context
   end
 
   def refresh(path)
@@ -16,7 +16,8 @@ class CodeMap
       sources = files(path, branch)
       blocks = Tether::TerraformCode.blocks(sources)
       matcher = CodeMatcher.new(repository: @repository.name, environment: environment,
-                                inventory: @workspace.store.inventory, state_rows: @workspace.store.state_rows)
+                                inventory: @project_context.store.inventory,
+                                state_rows: @project_context.store.state_rows)
       matches = matcher.match(blocks)
       save(environment, branch, head_commit(path, branch), sources, matches)
       Result.new(environment: environment, branch: branch, blocks: blocks.size, levels: matches.map(&:level).tally)

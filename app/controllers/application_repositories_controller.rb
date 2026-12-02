@@ -30,7 +30,7 @@ class ApplicationRepositoriesController < ApplicationController
   end
 
   def set_application
-    @name = workspace.application_named(params[:slug]) or raise ActiveRecord::RecordNotFound
+    @name = project_context.application_named(params[:slug]) or raise ActiveRecord::RecordNotFound
   end
 
   def choices
