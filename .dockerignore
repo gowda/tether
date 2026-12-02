@@ -4,6 +4,7 @@
 !Rakefile
 !config.ru
 !package.json
+!postcss.config.js
 !yarn.lock
 !app/**
 !bin/**
