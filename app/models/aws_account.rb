@@ -23,6 +23,8 @@ class AwsAccount < ApplicationRecord
   before_validation(on: :create) { self.external_id ||= "tether-#{SecureRandom.hex(12)}" }
   before_validation(on: :create) { self.slug ||= free_slug }
 
+  before_update :clear_verification, if: :identity_changed?
+
   def suggested_role_arn
     "arn:aws:iam::#{account_id}:role/#{ROLE_NAME}"
   end
@@ -36,6 +38,15 @@ class AwsAccount < ApplicationRecord
   end
 
   private
+
+  def identity_changed?
+    will_save_change_to_role_arn? || will_save_change_to_external_id? || will_save_change_to_account_id?
+  end
+
+  def clear_verification
+    self.verification = {}
+    self.verified_at = nil
+  end
 
   # The stable key of the account, made once from its name: develop for
   # "Develop", develop-2 when develop is taken. Renaming keeps it.

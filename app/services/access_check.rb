@@ -11,11 +11,15 @@ class AccessCheck
   end
 
   def run
+    expected_identity = @account.attributes.values_at("role_arn", "external_id", "account_id")
     probes = [identity_probe]
     probes += feature_probes if probes.first.ok
-    ok = probes.all?(&:ok)
-    @account.update!(verification: { "ok" => ok, "probes" => probes.map(&:to_h) },
-                     verified_at: Time.current)
+    @account.with_lock do
+      if @account.attributes.values_at("role_arn", "external_id", "account_id") == expected_identity
+        @account.update!(verification: { "ok" => probes.all?(&:ok), "probes" => probes.map(&:to_h) },
+                         verified_at: Time.current)
+      end
+    end
     probes
   end
 
@@ -29,7 +33,7 @@ class AccessCheck
       Probe.new(feature: "Role", action: "sts:AssumeRole", ok: false,
                 message: "credentials are for account #{identity.account}, expected #{@account.account_id}")
     end
-  rescue Aws::Errors::ServiceError, Aws::Errors::MissingCredentialsError => e
+  rescue Aws::Errors::ServiceError, Aws::Errors::MissingCredentialsError, AwsSession::UnverifiedAccount => e
     Probe.new(feature: "Role", action: "sts:AssumeRole", ok: false, message: e.message)
   end
 

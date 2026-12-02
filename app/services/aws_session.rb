@@ -11,18 +11,27 @@ class AwsSession
     @clients = {}
   end
 
+  class UnverifiedAccount < Tether::Error; end
+
   def credentials
-    @credentials ||= if @account.role_arn.present?
-                       Aws::AssumeRoleCredentials.new(
-                         role_arn: @account.role_arn, external_id: @account.external_id,
-                         role_session_name: SESSION_NAME, duration_seconds: 3600,
-                         client: Aws::STS::Client.new(region: @account.region)
-                       )
-                     end
+    return @credentials if @credentials
+    raise UnverifiedAccount, "Configure a read-only role first" if @account.role_arn.blank?
+
+    assumed = Aws::AssumeRoleCredentials.new(
+      role_arn: @account.role_arn, external_id: @account.external_id,
+      role_session_name: SESSION_NAME, duration_seconds: 3600,
+      client: Aws::STS::Client.new(region: @account.region)
+    )
+    identity = Aws::STS::Client.new(region: @account.region, credentials: assumed).get_caller_identity
+    unless identity.account == @account.account_id
+      raise UnverifiedAccount, "credentials are for account #{identity.account}, expected #{@account.account_id}"
+    end
+
+    @credentials = assumed
   end
 
   def client(klass, region: @account.region)
-    @clients[[klass, region]] ||= klass.new(**{ region: region, credentials: credentials }.compact)
+    @clients[[klass, region]] ||= klass.new(region: region, credentials: credentials)
   end
 
   def sts = client(Aws::STS::Client)
@@ -47,8 +56,6 @@ class AwsSession
   # Environment variables for a child process, such as terraform, that
   # should act through the same role.
   def env
-    return {} unless credentials
-
     creds = credentials.credentials
     { "AWS_ACCESS_KEY_ID" => creds.access_key_id, "AWS_SECRET_ACCESS_KEY" => creds.secret_access_key,
       "AWS_SESSION_TOKEN" => creds.session_token, "AWS_REGION" => @account.region }
