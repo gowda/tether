@@ -25,3 +25,6 @@
 # Local working material that stays out of the public repository
 /designs/
 /.ruby-version
+
+# macOS folder metadata
+.DS_Store
