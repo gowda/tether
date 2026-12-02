@@ -46,7 +46,7 @@ class CostReport
   end
 
   def assigned
-    by_capability.values.sum
+    @project.capabilities.flat_map(&:categories).uniq.sum { |name| by_category.fetch(name, 0) }
   end
 
   def unassigned
