@@ -1,9 +1,10 @@
-<% job = AccountJobsHelper::ACCOUNT_JOBS.fetch(kind) %>
+<% job = t("account_jobs.#{kind}") %>
+<% url = kind == "access" ? check_account_path(account) : discover_account_path(account) %>
 <div id="<%= dom_id(account, "#{kind}_row") %>">
   <% if SyncRun.latest(account.project, kind, account.slug)&.running? %>
     <button class="btn" disabled><%= job[:busy] %> <span class="spinner" aria-hidden="true"></span></button>
   <% else %>
-    <%= button_to job[:button], public_send(job[:route], account), class: "btn",
+    <%= button_to job[:button], url, class: "btn",
                   data: { turbo_submits_with: "#{job[:busy]} <span class=\"spinner\" aria-hidden=\"true\"></span>" } %>
   <% end %>
 </div>

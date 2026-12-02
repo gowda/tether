@@ -27,6 +27,12 @@ These rules keep the stack small. The `Gemfile` and `package.json` show the rest
 These rules tell you where code goes and which paths must not move.
 
 - Controllers stay thin. Put logic in `app/services`.
+- A method goes in `app/helpers` only when all of these hold:
+  - It is presentation only. It turns plain values into text or one small tag. It runs no query, applies no domain rule and reads no controller state.
+  - It is called inline, inside another expression or in a loop over many rows, where a partial would be awkward and slow.
+  - Several views use it.
+  - It needs the view, such as `tag`, `image_tag`, `number_to_currency` or `time_ago_in_words`.
+- Put a query or a domain rule in a model or in `app/services`. Render a block of markup with a partial. Keep code that one view uses in that view.
 - Every job must be idempotent.
 - The read-only role template is `config/cloudformation/tether-read-only.yml`.
 - Do not rename or move the role template. Deployments fetch it by this path.

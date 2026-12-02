@@ -1,0 +1,4 @@
+<% lines = code.to_s.lines.each_with_index.map do |line, i|
+     safe_join([tag.span(first_line.to_i + i, class: "ln"), line])
+   end -%>
+<%= tag.pre(safe_join(lines)) -%>

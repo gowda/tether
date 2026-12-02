@@ -135,6 +135,41 @@ class ProjectContext
     end
   end
 
+  def describe_item(item)
+    Tether::Describer.new.describe(resource_type: item.resource_type, arn: item.arn, details: item.details,
+                                   tags: item.tags)
+  end
+
+  # How a resource relates to others, as { "Label" => [[name, arn], ...] }:
+  # what it owns and uses, what uses it and where its traffic comes from.
+  # Links its description already shows are left out.
+  def relation_lines(item, described = describe_item(item))
+    shown = described.related.values.flatten(1).map(&:last)
+    lines = relation_arns(item.arn, shown).reject { |_, arns| arns.empty? }
+    lines.transform_values { |arns| arns.map { |arn, note| related_link(arn, note) } }
+  end
+
+  def relation_arns(arn, shown)
+    {
+      "Part of" => [relations.owner_of(arn)].compact,
+      "Owns" => relations.owned(arn).reject { |owned| hidden?(owned) } - shown,
+      "Uses" => relations.uses(arn) - shown,
+      "Used by" => relations.used_by(arn),
+      "Reached from" => relations.traffic_in(arn).map { |c| [c.from, c.note] },
+      "Sends to" => relations.traffic_out(arn).map { |c| [c.to, c.note] }
+    }
+  end
+
+  def related_link(arn, note = nil)
+    related = find_item(arn)
+    name = related ? describe_item(related).title : Tether::Catalog.short_name(arn)
+    [note ? "#{name} (#{note})" : name, arn]
+  end
+
+  def hidden?(arn)
+    find_item(arn)&.source == :hidden
+  end
+
   private
 
   def state_sources

@@ -14,7 +14,7 @@
         <td><div class="stack-tight"><%= link_to account.name, account_path(account), class: "item-title" %>
           <span class="small muted">Account ID <span class="mono"><%= account.account_id %></span></span></div></td>
         <td><%= account.region %></td>
-        <td><span class="status <%= account.verified? ? "ok" : "bad" %>"><% if account.verified? %>Verified<%= check_icon %><% else %><%= account.role_arn.present? ? "not verified" : "no role yet" %><% end %></span></td>
+        <td><span class="status <%= account.verified? ? "ok" : "bad" %>"><% if account.verified? %>Verified<%= render "shared/check_icon" %><% else %><%= account.role_arn.present? ? "not verified" : "no role yet" %><% end %></span></td>
         <td class="shrink"><%= render "sync_runs/slot", kind: "discovery", subject: account.slug %></td>
         <td class="shrink"><%= render "accounts/row_job", account: account, kind: "discovery" %></td>
       </tr>

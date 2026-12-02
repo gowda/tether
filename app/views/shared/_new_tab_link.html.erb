@@ -1,0 +1,7 @@
+<%# A link that opens in a new tab, with an icon that says so. -%>
+<% icon = tag.svg(safe_join([tag.path(d: "M14 4h6v6"), tag.path(d: "M20 4l-9 9"),
+                             tag.path(d: "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5")]),
+                  width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+                  "stroke-width": 2, "stroke-linecap": "round", "aria-hidden": true) -%>
+<%= link_to(safe_join([label, icon, tag.span(" (opens in a new tab)", class: "visually-hidden")]),
+            url, target: "_blank", rel: "noopener", class: "new-tab") -%>

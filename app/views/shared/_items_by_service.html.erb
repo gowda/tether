@@ -1,6 +1,6 @@
 <% items.group_by(&:service).sort_by { |s, l| [-l.size, s.to_s] }.each do |service, list| %>
   <details open>
-    <summary><b><%= service_name(service) %></b> <span class="muted">· <%= list.size %></span></summary>
+    <summary><b><%= Tether::Describer.service_name(service) %></b> <span class="muted">· <%= list.size %></span></summary>
     <table class="list"><tbody>
       <% list.sort_by { |i| i.name.to_s }.each do |item| %><%= render "shared/item_row", item: item %><% end %>
     </tbody></table>

@@ -28,6 +28,21 @@
 #       enabled: "ON"
 
 en:
+  account_jobs:
+    access:
+      button: Check access
+      busy: Checking access
+      done: Checked
+      never: Not checked yet
+    discovery:
+      button: Discover now
+      busy: Discovering
+      done: Discovered
+      never: Not discovered yet
+  scans:
+    scan_all: Scan all
+    scan_now: Scan now
+    busy: Scanning
   hello: "Hello world"
   activerecord:
     attributes:

@@ -1,0 +1,4 @@
+<%# "author · about 3 hours ago", or empty when neither is known. -%>
+<% authored = commit["authored_at"].presence
+   byline = [commit["author"], (local_time(Time.zone.parse(authored)) if authored)].compact -%>
+<%= tag.span(safe_join(byline, " · ")) if byline.any? -%>

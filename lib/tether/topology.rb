@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "topology/node"
 require_relative "topology/relations"
 require_relative "topology/describe"
 require_relative "topology/short_names"
@@ -10,17 +11,6 @@ module Tether
   # sources take part too, as resources another repository owns, such as a
   # shared load balancer.
   class Topology
-    Node = Struct.new(:key, :type, :mode, :attributes, :rows, :placeholder, :children, :parents,
-                      :routes, :owner, :folded, keyword_init: true) do
-      def managed?
-        mode == "managed"
-      end
-
-      def address
-        rows.first&.fetch("address")
-      end
-    end
-
     Edge = Struct.new(:node, :label)
     Section = Struct.new(:title, :note, :roots, keyword_init: true)
 

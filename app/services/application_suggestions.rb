@@ -11,6 +11,12 @@ class ApplicationSuggestions
   GENERIC_PREFIXES = %w[aws default ecs eks cdk terraform tf main log logs alarm alarms dev develop staging stage
                         uat test prod production].freeze
 
+  # The resources of a suggested application, the ones that say most about it
+  # first: entry points and compute, then data, then the rest.
+  SERVICE_ORDER = %w[cloudfront apigateway elasticloadbalancing ecs lambda ec2 rds dynamodb s3 sqs sns events
+                     elasticache].freeze
+  PER_SERVICE = 8
+
   def initialize(project_context)
     @project_context = project_context
   end
@@ -29,8 +35,27 @@ class ApplicationSuggestions
   end
 
   # How many parts the owners in a suggestion bring with them.
-  def self.parts(project_context, suggestion)
-    suggestion.items.sum { |item| project_context.relations.parts(item.arn).size }
+  # Displayed as "12 resources" or "12 resources and the 30 they own".
+  def self.size(project_context, suggestion)
+    parts = suggestion.items.sum { |item| project_context.relations.parts(item.arn).size }
+    [suggestion.items.size, parts]
+  end
+
+  def self.services(items)
+    names = important_groups(items).map { |service, _, _| Tether::Describer.service_name(service) }
+    [names.first(4), [names.size - 4, 0].max]
+  end
+
+  # [service, the first items, how many more] in order of importance.
+  def self.important_groups(items, per_service: PER_SERVICE)
+    groups = items.group_by(&:service).sort_by do |service, list|
+      [SERVICE_ORDER.index(service.to_s) || SERVICE_ORDER.size, -list.size, service.to_s]
+    end
+    groups.map do |service, list|
+      sorted = list.sort_by { |item| item.name.to_s }
+      shown = per_service ? sorted.first(per_service) : sorted
+      [service, shown, list.size - shown.size]
+    end
   end
 
   def find(id)

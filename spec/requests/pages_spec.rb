@@ -264,4 +264,17 @@ RSpec.describe "Pages" do
     expect(YAML.safe_load(project.setting(ProjectContext::CATEGORIES_KEY))["categories"]).to have_key("Payments")
     expect(response).to redirect_to(uncategorized_path)
   end
+
+  it "opens the new application after accepting a suggestion from its page" do
+    suggestion = ApplicationSuggestions.new(ProjectContext.new(project)).list.first
+    get suggestion_path(suggestion.id)
+    expect(response).to have_http_status(:ok)
+
+    post accept_categories_path, params: { suggestion: suggestion.id, category: "Payments API", from: "suggestion" }
+
+    expect(response).to redirect_to(application_slug_path("payments-api"))
+    follow_redirect!
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Payments API")
+  end
 end

@@ -13,6 +13,6 @@
         <td><%= number_with_delimiter(tasks.size) %> in <%= pluralize(tasks.map { |arn| arn.split("/")[1] }.uniq.size, "cluster") %></td></tr>
     <% end %>
     <tr><td class="muted">Most used</td>
-      <td><%= safe_join(services.first(5).map { |service, count| "#{service_name(service)} #{number_with_delimiter(count)}" }, " · ") %></td></tr>
+      <td><%= safe_join(services.first(5).map { |service, count| "#{Tether::Describer.service_name(service)} #{number_with_delimiter(count)}" }, " · ") %></td></tr>
   </tbody></table>
 <% end %>

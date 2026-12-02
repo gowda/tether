@@ -17,8 +17,8 @@
           <tr id="<%= dom_id(mapping) %>">
             <td><code><%= mapping.block_address %></code>
               <div class="tiny muted mono"><%= link_to_if repository.github, "#{mapping.path}:#{mapping.first_line}",
-                    github_blob_url(repository.github, mapping_block(mapping)) %></div></td>
-            <td><span class="badge <%= 'ok' unless mapping.level == 'ambiguous' %>"><%= mapping_level_label(mapping) %></span></td>
+                    repository.github_blob_url(mapping.mapping_block) %></div></td>
+            <td><span class="badge <%= 'ok' unless mapping.level == 'ambiguous' %>"><%= mapping.mapping_level_label %></span></td>
             <td>
               <% if mapping.level == "ambiguous" %>
                 <%= form_with url: code_mapping_path(mapping), method: :patch do |f| %>
@@ -31,7 +31,7 @@
                   <div class="row"><%= f.submit "Confirm", class: "btn" %></div>
                 <% end %>
               <% else %>
-                <% mapping.arns.each do |arn| %><div><%= link_to Tether::Catalog.short_name(arn), resource_path_for(arn) %></div><% end %>
+                <% mapping.arns.each do |arn| %><div><%= link_to Tether::Catalog.short_name(arn), resource_for_path(arn) %></div><% end %>
               <% end %>
             </td>
           </tr>

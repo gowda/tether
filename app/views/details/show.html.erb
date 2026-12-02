@@ -30,17 +30,17 @@
     <% if row %>
       <section class="panel">
         <div class="row-between"><h2>Code origin</h2>
-          <% if (url = github_blob_url(repository&.github, row["block"])) %><%= link_to "Open on GitHub ↗", url, target: "_blank", rel: "noopener" %><% end %></div>
+          <% if (url = repository&.github_blob_url(row["block"])) %><%= link_to "Open on GitHub ↗", url, target: "_blank", rel: "noopener" %><% end %></div>
         <% [["Created by", row["created"]], ["Last changed by", row["last_modified"]]].each do |label, commit| %>
           <div class="small"><span class="muted"><%= label %></span>
-            <% if commit %><%= link_to_if repository&.github, short_sha(commit["sha"]), github_commit_url(repository&.github, commit["sha"]) %> <%= commit["subject"] %>
+            <% if commit %><%= link_to_if repository&.github, commit["sha"].to_s.first(7), repository&.github_commit_url(commit["sha"]) %> <%= commit["subject"] %>
               <span class="muted">· <%= commit["author"] %> · <%= commit["authored_at"].to_s[0, 10] %></span>
             <% else %><span class="muted">commit not found</span><% end %></div>
         <% end %>
         <% if (block = row["block"]) %>
-          <p class="small mono"><%= block_location(repository&.github, block, row["address"]) %></p>
-          <div class="code"><%= numbered_code(block["code"], block["first_line"]) %></div>
-          <p class="small muted">On <%= block["branch"] %> at <%= commit_card(repository, row["timeline"].to_a.find { |c| c["sha"] == block["sha"] } || { "sha" => block["sha"] }) %></p>
+          <p class="small mono"><%= render "shared/block_location", repository: repository, block: block, address: row["address"] %></p>
+          <div class="code"><%= render "shared/numbered_code", code: block["code"], first_line: block["first_line"] %></div>
+          <p class="small muted">On <%= block["branch"] %> at <%= render "shared/commit_card", repository: repository, commit: row["timeline"].to_a.find { |c| c["sha"] == block["sha"] } || { "sha" => block["sha"] } %></p>
         <% else %>
           <p class="small"><code><%= row["address"] %></code> <span class="muted">· the code block was not found; read the code history of <%= row["repository"] %>.</span></p>
         <% end %>
@@ -49,7 +49,7 @@
         <section class="panel"><h2>Change timeline</h2>
           <table class="list"><tbody>
             <% row["timeline"].each_with_index do |commit, i| %>
-              <tr><td class="mono"><%= link_to_if repository&.github, short_sha(commit["sha"]), github_commit_url(repository&.github, commit["sha"]) %></td>
+              <tr><td class="mono"><%= link_to_if repository&.github, commit["sha"].to_s.first(7), repository&.github_commit_url(commit["sha"]) %></td>
                 <td><%= commit["subject"] %><div class="tiny muted"><%= commit["authored_at"].to_s[0, 10] %> · <%= commit["author"] %><%= " · created" if i == row["timeline"].size - 1 %></div></td></tr>
             <% end %>
           </tbody></table>
@@ -59,15 +59,15 @@
       <% @mappings.each do |mapping| %>
         <section class="panel">
           <div class="row-between"><h2>Code origin</h2>
-            <% if (url = github_blob_url(mapping.repository.github, mapping_block(mapping))) %><%= link_to "Open on GitHub ↗", url, target: "_blank", rel: "noopener" %><% end %></div>
-          <p class="small"><span class="badge <%= 'ok' unless mapping.level == 'ambiguous' %>"><%= mapping_level_label(mapping) %></span>
+            <% if (url = mapping.repository.github_blob_url(mapping.mapping_block)) %><%= link_to "Open on GitHub ↗", url, target: "_blank", rel: "noopener" %><% end %></div>
+          <p class="small"><span class="badge <%= 'ok' unless mapping.level == 'ambiguous' %>"><%= mapping.mapping_level_label %></span>
             <%= link_to mapping.repository.name, application_path(project_context.application_for(mapping.repository)) %><%= " · #{mapping.environment}" if mapping.environment.present? %></p>
           <% if mapping.level == "ambiguous" %>
             <p class="small">This block could describe <%= pluralize(mapping.candidates.size, "resource") %>, this one among them. <%= link_to "Pick the right one", application_path(project_context.application_for(mapping.repository), anchor: dom_id(mapping)) %>.</p>
           <% end %>
-          <p class="small mono"><%= block_location(mapping.repository.github, mapping_block(mapping), mapping.block_address) %></p>
-          <% if mapping.code.present? %><div class="code"><%= numbered_code(mapping.code, mapping.first_line) %></div><% end %>
-          <p class="small muted">On <%= mapping.branch %><% if mapping.commit["sha"].present? %> at <%= commit_card(mapping.repository, mapping.commit) %><% end %><% if mapping.read_at %> · read <%= local_time(mapping.read_at) %><% end %></p>
+          <p class="small mono"><%= render "shared/block_location", repository: mapping.repository, block: mapping.mapping_block, address: mapping.block_address %></p>
+          <% if mapping.code.present? %><div class="code"><%= render "shared/numbered_code", code: mapping.code, first_line: mapping.first_line %></div><% end %>
+          <p class="small muted">On <%= mapping.branch %><% if mapping.commit["sha"].present? %> at <%= render "shared/commit_card", repository: mapping.repository, commit: mapping.commit %><% end %><% if mapping.read_at %> · read <%= local_time(mapping.read_at) %><% end %></p>
         </section>
       <% end %>
     <% else %>
@@ -99,10 +99,10 @@
     <% if @node && (@node.parents.any? || @node.children.any? || @node.routes.any?) %>
       <section class="panel"><h2>Connections</h2>
         <% if @node.parents.any? %><h3>Leads in from</h3>
-          <% @node.parents.each do |edge| %><%= flow_support(@topology, Tether::Topology::Edge.new(edge.node, edge.label)) %><% end %><% end %>
+          <% @node.parents.each do |edge| %><%= render "applications/flow_support", project_context: project_context, topology: @topology, edge: Tether::Topology::Edge.new(edge.node, edge.label) %><% end %><% end %>
         <% if @node.children.any? || @node.routes.any? %><h3>Leads to</h3>
-          <% @node.children.each do |edge| %><%= flow_support(@topology, edge) %><% end %>
-          <% @node.routes.each do |rule| %><%= flow_support(@topology, Tether::Topology::Edge.new(rule, "route")) %><% end %><% end %>
+          <% @node.children.each do |edge| %><%= render "applications/flow_support", project_context: project_context, topology: @topology, edge: edge %><% end %>
+          <% @node.routes.each do |rule| %><%= render "applications/flow_support", project_context: project_context, topology: @topology, edge: Tether::Topology::Edge.new(rule, "route") %><% end %><% end %>
       </section>
     <% end %>
   </div>

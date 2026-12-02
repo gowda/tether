@@ -15,7 +15,7 @@
 </div>
 <% if @summary.signals.any? %>
   <div class="attention"><b><%= pluralize(@summary.signals.size, "health hint") %></b>
-    <% @summary.signals.each do |signal| %><span><%= link_to signal.message, resource_path_for(signal.arn) %></span><% end %></div>
+    <% @summary.signals.each do |signal| %><span><%= link_to signal.message, resource_for_path(signal.arn) %></span><% end %></div>
 <% end %>
 
 <div class="tabs" role="tablist">
@@ -30,4 +30,4 @@
   <%= render "applications/#{@tab}", flow: @flow, topology: @topology %>
 <% end %>
 
-<% if @repository %><%= render "applications/code", repository: @repository, mappings: code_mappings_for(@repository, current_environment) %><% end %>
+<% if @repository %><%= render "applications/code", repository: @repository, mappings: @repository.code_mappings.in_environment(current_environment) %><% end %>

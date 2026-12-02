@@ -1,7 +1,7 @@
 <% content_for :title, @suggestion.name %>
 <p class="breadcrumb"><%= link_to "Uncategorized", uncategorized_path %> / <%= @suggestion.name %></p>
 <h1><%= @suggestion.name %></h1>
-<p class="small muted"><%= @suggestion.reason %> · <%= suggestion_size(@suggestion) %></p>
+<p class="small muted"><%= @suggestion.reason %> · <%= render "uncategorized/suggestion_size", project_context: project_context, suggestion: @suggestion %></p>
 
 <section class="panel">
   <div class="action-row">
@@ -16,9 +16,9 @@
   </div>
 </section>
 
-<% important_groups(@suggestion.items, per_service: nil).each do |service, items, _more| %>
+<% ApplicationSuggestions.important_groups(@suggestion.items, per_service: nil).each do |service, items, _more| %>
   <section class="panel" id="service-<%= service.to_s.parameterize %>">
-    <h2><%= service_name(service) %> <span class="muted">· <%= number_with_delimiter(items.size) %></span></h2>
+    <h2><%= Tether::Describer.service_name(service) %> <span class="muted">· <%= number_with_delimiter(items.size) %></span></h2>
     <table class="list"><tbody>
       <% items.each do |item| %><%= render "shared/item_row", item: item %><% end %>
     </tbody></table>

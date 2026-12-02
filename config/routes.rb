@@ -44,6 +44,17 @@ Rails.application.routes.draw do
   get "apps/:slug/repository", to: "application_repositories#new", as: :application_repository_form
   post "apps/:slug/repository", to: "application_repositories#create", as: :application_repository
   get "resources/:slug", to: "details#show", as: :resource
+
+  # Application names are free text, such as owner/name; the address uses
+  # a slug of the name.
+  direct :application do |name, options|
+    route_for(:application_slug, name.to_s.parameterize, options)
+  end
+
+  direct :resource_for do |arn, options|
+    route_for(:resource, Tether::Slug.for(arn), options)
+  end
+
   get "uncategorized", to: "uncategorized#show", as: :uncategorized
   get "uncategorized/suggestions/:id", to: "uncategorized#suggestion", as: :suggestion
   get "hidden", to: "hidden#show", as: :hidden

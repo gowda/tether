@@ -36,10 +36,10 @@
     <% end %>
   <% when "manual" %>
     <ol><% @role_setup.manual_steps.each do |step| %><li><%= step %></li><% end %></ol>
-    <%= code_block(@role_setup.trust_policy) %>
+    <%= render "shared/code_block", text: @role_setup.trust_policy %>
   <% else %>
     <p>Add this to the Terraform of the account and merge it through your pipeline.</p>
-    <%= code_block(@role_setup.terraform) %>
+    <%= render "shared/code_block", text: @role_setup.terraform %>
   <% end %>
 </section>
 

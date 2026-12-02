@@ -1,0 +1,4 @@
+<% list = safe_join(rest.map { |key, value| tag.div(safe_join([tag.b(key), " ", value])) }) -%>
+<%= tag.details(class: "pill-more") do -%>
+<%= tag.summary("+#{rest.size}", class: "pill", title: "More tags") %><%= tag.div(list, class: "pill-list") -%>
+<% end -%>

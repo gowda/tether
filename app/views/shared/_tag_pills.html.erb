@@ -1,0 +1,5 @@
+<%# A resource row's tags as pills. -%>
+<% sorted = item.pill_tags
+   pills = sorted.first(3).map { |key, value| tag.span(value, class: "pill", title: "#{key}: #{value}") }
+   rest = sorted.drop(3) -%>
+<%= safe_join(pills) %><%= render "shared/more_pills", rest: rest if rest.any? -%>

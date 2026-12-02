@@ -1,0 +1,5 @@
+<%# The Tether brand: logo, favicon and touch icon. -%>
+<% prefix = Rails.configuration.x.brand.fetch(:icon_prefix) -%>
+<%= safe_join([tag.link(rel: "icon", href: "#{prefix}/favicon.ico", sizes: "32x32"),
+               tag.link(rel: "icon", href: "#{prefix}/icon.svg", type: "image/svg+xml"),
+               tag.link(rel: "apple-touch-icon", href: "#{prefix}/apple-touch-icon.png")], "\n") -%>

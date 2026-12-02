@@ -9,7 +9,7 @@
 <div class="grid-2">
   <section class="panel">
     <div class="row-between"><h2 class="mono"><%= @generator.path("imports.tf") %></h2></div>
-    <%= code_block(@generator.imports_tf) %>
+    <%= render "shared/code_block", text: @generator.imports_tf %>
     <p class="small">Then run <code><%= @generator.command %></code> in that folder: Terraform writes the resource blocks into <code><%= @generator.name %>.tf</code> from what is live. Review it, run a plan that shows only imports, and open the pull request.</p>
   </section>
   <%= form_with url: new_terraform_path, method: :get, class: "panel" do %>

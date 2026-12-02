@@ -25,6 +25,19 @@ class Repository < ApplicationRecord
     "https://github.com/#{github}" if github.present?
   end
 
+  # The block's lines on GitHub, at the commit that was read when known, so
+  # the link keeps pointing at the same lines after the branch moves on.
+  def github_blob_url(block)
+    return unless github && block
+
+    ref = block["sha"].presence || block["branch"]
+    "https://github.com/#{github}/blob/#{ref}/#{block['path']}#L#{block['first_line']}-L#{block['last_line']}"
+  end
+
+  def github_commit_url(sha)
+    "https://github.com/#{github}/commit/#{sha}" if github && sha
+  end
+
   # The checkout the history collector reads: a local path in development,
   # or a clone that CodeHistoryJob keeps under storage/repos.
   def checkout_path

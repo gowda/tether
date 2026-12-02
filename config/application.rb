@@ -15,6 +15,9 @@ require_relative "../lib/tether"
 
 module Tether
   class Application < Rails::Application
+    # Local and test pages use the dev brand so they are distinct from the live site.
+    config.x.brand = { lockup: "tether-lockup-dev.svg", icon_prefix: "/dev" }
+
     config.load_defaults 8.1
 
     # lib/tether is a plain Ruby library, loaded above.

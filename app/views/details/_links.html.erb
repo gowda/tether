@@ -1,9 +1,9 @@
-<% lines = relation_lines(item, Tether::Describer::Description.new(related: {})) %>
+<% lines = project_context.relation_lines(item, Tether::Describer::Description.new(related: {})) %>
 <% if lines.any? %>
   <section class="panel">
     <h2>Relationships</h2>
     <% lines.each do |label, links| %>
-      <div class="small"><span class="muted"><%= label %></span> <%= relation_links(links, limit: nil) %></div>
+      <div class="small"><span class="muted"><%= label %></span> <%= render "shared/relation_links", links: links, limit: nil %></div>
     <% end %>
   </section>
 <% end %>

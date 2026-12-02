@@ -6,7 +6,7 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
-    <%= brand_icon_tags %>
+    <%= render "layouts/brand_icon_tags" %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_include_tag "application", "data-turbo-track": "reload", type: "module" %>
     <%= turbo_stream_from current_project, "sync_runs" if current_project %>
@@ -14,7 +14,7 @@
   <body>
     <div class="shell">
       <header class="topbar">
-        <%= link_to brand_lockup, root_path, class: "brand" %>
+        <%= link_to render("layouts/brand_lockup"), root_path, class: "brand" %>
         <span class="small muted"><%= current_workspace.name %></span>
         <%= form_with url: search_path, method: :get, class: "search", role: "search" do %>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5c5c58" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>

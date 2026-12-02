@@ -3,8 +3,6 @@
 # queued first, so every status on the page shows it at once; the page
 # updates in place.
 class ScansController < ApplicationController
-  KINDS = %w[discovery state history].freeze
-
   def create
     @runs = queue_runs
     ScanJob.perform_later(current_project)

@@ -23,4 +23,4 @@
   </div>
 <% end %>
 <%= render "shared/items_by_service", items: @items %>
-<% if @repository %><%= render "applications/code", repository: @repository, mappings: code_mappings_for(@repository, current_environment) %><% end %>
+<% if @repository %><%= render "applications/code", repository: @repository, mappings: @repository.code_mappings.in_environment(current_environment) %><% end %>

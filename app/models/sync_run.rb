@@ -3,6 +3,9 @@ class SyncRun < ApplicationRecord
   belongs_to :project
   STATUSES = %w[queued running succeeded failed].freeze
   ACCOUNT_JOBS = %w[access state discovery].freeze
+  ACCOUNT_BUTTONS = %w[access discovery].freeze
+  SCAN_KINDS = %w[discovery state history].freeze
+  SCAN_BUTTONS = %w[scan_all scan_now].freeze
   validates :status, inclusion: { in: STATUSES }
 
   scope :latest_first, -> { order(created_at: :desc) }
@@ -57,9 +60,9 @@ class SyncRun < ApplicationRecord
   # A scan is going while any of its runs is; only a change of status can
   # change that, and log lines do not commit.
   def broadcast_scan_buttons
-    return unless ScansController::KINDS.include?(kind)
+    return unless SCAN_KINDS.include?(kind)
 
-    ScansHelper::SCAN_BUTTONS.each_key do |name|
+    SCAN_BUTTONS.each do |name|
       broadcast_replace_later_to([project, "sync_runs"], target: name, partial: "scans/button",
                                                          locals: { name: name, project: project },
                                                          attributes: { method: :morph })
@@ -67,7 +70,7 @@ class SyncRun < ApplicationRecord
   end
 
   def broadcast_account_job
-    return unless AccountJobsHelper::ACCOUNT_JOBS.key?(kind)
+    return unless ACCOUNT_BUTTONS.include?(kind)
 
     account = project.aws_accounts.find_by(slug: subject)
     return unless account

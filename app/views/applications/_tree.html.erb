@@ -2,13 +2,13 @@
 <% unless seen.include?(node.key) %>
   <% seen << node.key %>
   <div class="cell stack-tight">
-    <%= flow_node(topology, node, note: [owner_note(node), *topology.details(node)].compact.first) %>
+    <%= render "applications/flow_node", project_context: project_context, topology: topology, node: node, note: [render("applications/owner_note", node: node).presence, *topology.details(node)].compact.first %>
     <% node.children.each do |edge| %>
       <% if edge.node.children.any? && !seen.include?(edge.node.key) %>
         <div class="arrow down">↓ <%= edge.label %></div>
         <div style="margin-left: 14px"><%= render "applications/tree", node: edge.node, topology: topology, seen: seen %></div>
       <% else %>
-        <%= flow_support(topology, edge) %>
+        <%= render "applications/flow_support", project_context: project_context, topology: topology, edge: edge %>
       <% end %>
     <% end %>
   </div>

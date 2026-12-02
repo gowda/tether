@@ -4,8 +4,8 @@
 <div class="grid-cards">
   <% rules.each do |node| %>
     <div class="stack-tight">
-      <%= flow_node(topology, node, note: node.attributes["schedule_expression"]) %>
-      <% node.children.each do |edge| %><%= flow_support(topology, edge) %><% end %>
+      <%= render "applications/flow_node", project_context: project_context, topology: topology, node: node, note: node.attributes["schedule_expression"] %>
+      <% node.children.each do |edge| %><%= render "applications/flow_support", project_context: project_context, topology: topology, edge: edge %><% end %>
     </div>
   <% end %>
 </div>

@@ -12,7 +12,7 @@
         <details class="action-item">
           <summary class="action-row">
             <div class="action-text"><b><%= s.reason %></b>
-              <span><%= suggestion_size(s) %> · <%= suggestion_services(s.items) %></span></div>
+              <% services, more_services = ApplicationSuggestions.services(s.items) %><span><%= render "uncategorized/suggestion_size", project_context: project_context, suggestion: s %> · <%= services.join(", ") %><%= " and #{more_services} more services" if more_services.positive? %></span></div>
             <%= form_with url: accept_categories_path, class: "row" do |f| %>
               <%= f.hidden_field :suggestion, value: s.id %>
               <%= f.text_field :category, value: s.name, required: true, list: "application-names", class: "small", "aria-label": "Application name" %>
@@ -20,8 +20,8 @@
             <% end %>
           </summary>
           <div class="action-detail">
-            <% important_groups(s.items).each do |service, items, more| %>
-              <h3><%= service_name(service) %> <span class="muted">· <%= number_with_delimiter(items.size + more) %></span></h3>
+            <% ApplicationSuggestions.important_groups(s.items).each do |service, items, more| %>
+              <h3><%= Tether::Describer.service_name(service) %> <span class="muted">· <%= number_with_delimiter(items.size + more) %></span></h3>
               <table class="list"><tbody>
                 <% items.each do |item| %><%= render "shared/item_row", item: item %><% end %>
                 <% if more.positive? %><tr><td class="small"><%= link_to "and #{pluralize(number_with_delimiter(more), 'more resource')}", suggestion_path(s.id, anchor: "service-#{service.to_s.parameterize}") %></td></tr><% end %>
@@ -40,7 +40,7 @@
 <% end %>
 
 <%= form_with url: uncategorized_path, method: :get, class: "row" do %>
-  <div class="field"><label for="service">Service</label><%= select_tag :service, options_for_select([["All", ""]] + @view.services.map { |s| [service_name(s), s] }.sort, @view.service), onchange: "this.form.requestSubmit()" %></div>
+  <div class="field"><label for="service">Service</label><%= select_tag :service, options_for_select([["All", ""]] + @view.services.map { |s| [Tether::Describer.service_name(s), s] }.sort, @view.service), onchange: "this.form.requestSubmit()" %></div>
   <div class="field"><label for="group_by">Group by tag</label><%= select_tag :group_by, options_for_select(@view.tag_keys, @view.group_by), onchange: "this.form.requestSubmit()" %></div>
 <% end %>
 

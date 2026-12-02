@@ -5,7 +5,7 @@
     <p class="small muted">
       <%= current_project.aws_accounts.map(&:label).join(", ").presence || "No AWS account yet" %>
       <% if current_environment %>· <%= current_environment %><% end %>
-      · discovery <%= time_or_never(@summary.discovered_at) %>
+      · discovery <%= (time = @summary.discovered_at) ? "#{time_ago_in_words(time)} ago" : "never" %>
     </p>
   </div>
   <div class="row">
@@ -64,7 +64,7 @@
     <div class="justified" data-controller="justify" data-action="turbo:morph@document->justify#refresh">
       <% @summary.services.each do |service, count| %>
         <%= link_to search_path(q: ":#{service}:"), class: "node", title: service do %>
-          <%= aws_icon(service: service) %><span class="label"><b><%= service_name(service) %></b><span><%= number_with_delimiter(count) %></span></span>
+          <%= aws_icon(service: service) %><span class="label"><b><%= Tether::Describer.service_name(service) %></b><span><%= number_with_delimiter(count) %></span></span>
         <% end %>
       <% end %>
     </div>

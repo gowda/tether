@@ -1,0 +1,9 @@
+<%# A short SHA that shows the commit in a card on hover, focus or click.
+    commit holds sha, and subject, author and authored_at when known. -%>
+<% sha = commit["sha"].to_s
+   id = "commit-#{sha[0, 12]}-#{SecureRandom.hex(3)}" -%>
+<%= tag.span(class: "commit-ref") do -%>
+<%= tag.button(sha.first(7), type: "button", class: "commit-sha", "aria-describedby": id) -%>
+<%= tag.span(tag.span(render("shared/commit_card_body", repository: repository, commit: commit), class: "hovercard-body"),
+             id: id, role: "tooltip", class: "hovercard") -%>
+<% end -%>

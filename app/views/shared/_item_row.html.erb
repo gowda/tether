@@ -1,22 +1,22 @@
-<% described = describe_item(item) %>
+<% described = project_context.describe_item(item) %>
 <tr>
   <% if local_assigns[:select] %><td class="item-select"><input type="checkbox" name="arns[]" value="<%= item.arn %>" form="selection" aria-label="Select <%= described.title %>"></td><% end %>
   <td>
     <div class="item">
       <%= item_icon(item) %>
       <div class="item-main">
-        <div class="item-head"><%= link_to described.title, resource_path_for(item.arn), title: item.arn, class: "item-title" %>
+        <div class="item-head"><%= link_to described.title, resource_for_path(item.arn), title: item.arn, class: "item-title" %>
           <span class="item-kind"><%= described.kind %></span></div>
         <% if described.summary.present? %><div class="item-summary"><%= described.summary %></div><% end %>
         <% described.related.each do |label, links| %>
-          <div class="item-summary"><%= label %>: <%= safe_join(links.map { |name, arn| arn ? link_to(name, resource_path_for(arn)) : name }, ", ") %></div>
+          <div class="item-summary"><%= label %>: <%= safe_join(links.map { |name, arn| arn ? link_to(name, resource_for_path(arn)) : name }, ", ") %></div>
         <% end %>
-        <% relation_lines(item, described).each do |label, links| %>
-          <div class="item-summary"><%= label %>: <%= relation_links(links) %></div>
+        <% project_context.relation_lines(item, described).each do |label, links| %>
+          <div class="item-summary"><%= label %>: <%= render "shared/relation_links", links: links %></div>
         <% end %>
         <% if local_assigns[:extra] %><div class="item-summary"><%= extra %></div><% end %>
       </div>
-      <div class="item-tags"><%= tag_pills(item.tags) %></div>
+      <div class="item-tags"><%= render "shared/tag_pills", item: item %></div>
     </div>
   </td>
 </tr>

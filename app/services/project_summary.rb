@@ -53,7 +53,8 @@ class ProjectSummary
   end
 
   def discovered_at
-    @project.aws_accounts.filter_map { |a| @project_context.store.meta("discovery:#{a.account_id}") }.max
+    value = @project.aws_accounts.filter_map { |a| @project_context.store.meta("discovery:#{a.account_id}") }.max
+    Time.zone.parse(value)&.to_time if value
   end
 
   def cost_report

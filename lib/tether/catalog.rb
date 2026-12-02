@@ -13,8 +13,16 @@ module Tether
   # - hidden: a dependency that AWS created, or account furniture
   # - uncategorized: everything else
   class Catalog
-    Item = Struct.new(:arn, :name, :service, :resource_type, :region, :tags, :details, :category, :source,
-                      :state, :discovered, :reason, keyword_init: true)
+    class Item < Struct.new(:arn, :name, :service, :resource_type, :region, :tags, :details, :category, :source,
+                            :state, :discovered, :reason, keyword_init: true)
+      # Tags that say where a resource belongs come first.
+      LEADING_TAGS = %w[environment application managed_by Name].freeze
+
+      def pill_tags
+        tags.to_h.reject { |key, _| key == "Name" || key.start_with?("aws:") }
+            .sort_by { |key, _| [LEADING_TAGS.index(key) || LEADING_TAGS.size, key] }
+      end
+    end
 
     # Terraform types that live inside another resource. Resource Explorer
     # does not list them, so their absence from discovery says nothing.

@@ -6,10 +6,10 @@
 <div class="grid-cards">
   <% alarms.each do |node| %>
     <% firing = signals[node.attributes["arn"]] %>
-    <%= flow_node(topology, node, warn: firing, note: firing ? "! ALARM" : topology.details(node).first) %>
+    <%= render "applications/flow_node", project_context: project_context, topology: topology, node: node, warn: firing, note: firing ? "! ALARM" : topology.details(node).first %>
   <% end %>
 </div>
 <h2>Log groups</h2>
 <div class="grid-cards">
-  <% logs.each do |node| %><%= flow_node(topology, node, note: topology.details(node).first) %><% end %>
+  <% logs.each do |node| %><%= render "applications/flow_node", project_context: project_context, topology: topology, node: node, note: topology.details(node).first %><% end %>
 </div>

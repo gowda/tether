@@ -1,4 +1,4 @@
-<% ScansHelper::SCAN_BUTTONS.each_key do |name| %>
+<% SyncRun::SCAN_BUTTONS.each do |name| %>
   <%= turbo_stream.replace(name, method: :morph, partial: "scans/button", locals: { name: name, project: current_project }) %>
 <% end %>
 <% current_project.aws_accounts.each do |account| %>

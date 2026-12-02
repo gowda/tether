@@ -1,0 +1,4 @@
+<%# "infra/main.tf · lines 3–9 · aws_x.y", linked to those lines on GitHub. -%>
+<% text = safe_join([block["path"], " · lines #{block['first_line']}–#{block['last_line']} · ", tag.code(address)])
+   url = repository&.github_blob_url(block) -%>
+<%= url ? link_to(text, url, target: "_blank", rel: "noopener") : text -%>

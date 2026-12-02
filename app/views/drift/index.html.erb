@@ -31,7 +31,7 @@
           <div class="stack-tight"><h3>Accept live</h3><p class="small">Update the code to match what runs now.</p>
             <p class="small muted">Change the block of <code><%= @selected.address %></code> to the live values, then open a pull request.</p></div>
           <div class="stack-tight"><h3>Reject live</h3><p class="small">Put back the code version through your normal pipeline.</p>
-            <%= code_block("terraform apply -target='#{@selected.address}'") %></div>
+            <%= render "shared/code_block", text: "terraform apply -target='#{@selected.address}'" %></div>
         </div>
         <p class="small muted">Tether never changes AWS itself. Both actions give you text to review and merge.</p>
       </section>
