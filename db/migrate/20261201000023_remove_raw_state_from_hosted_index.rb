@@ -9,7 +9,7 @@ class RemoveRawStateFromHostedIndex < ActiveRecord::Migration[8.1]
 
   def up
     IndexedState.find_each do |row|
-      row.update_columns(tf_attributes: Tether::HostedStateAttributes.project(row.tf_attributes))
+      row.update_columns(tf_attributes: Tether::HostedStateAttributes.project(row.tf_attributes, type: row.tf_type))
     end
     remove_column :state_sources, :content
   end

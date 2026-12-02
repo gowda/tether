@@ -117,7 +117,7 @@ class IndexStore
     { account: account, state_key: state_key, repository: row[:repository], environment: row[:environment],
       address: row[:address], block_address: Tether::Store.block_address(row[:address]), tf_type: row[:type],
       resource_id: row[:resource_id], arn: row[:arn], tags: row[:tags] || {}, mode: row[:mode] || "managed",
-      tf_attributes: Tether::HostedStateAttributes.project(row[:attributes] || {}) }
+      tf_attributes: Tether::HostedStateAttributes.project(row[:attributes] || {}, type: row[:type]) }
   end
 
   def state_hash(record)

@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
 require "json"
+require "uri"
 
 module Tether
   module HostedStateAttributes
     SCALARS = %w[
       arn id name alarm_name configuration_set_name protocol port policy_arn family revision
-      endpoint fqdn resource_id load_balancer_type dns_name priority launch_type desired_count
+      fqdn resource_id load_balancer_type dns_name priority launch_type desired_count
       cpu memory min_capacity max_capacity type resource_path description retention_in_days
       metric_name namespace comparison_operator threshold cluster role listener_arn load_balancer_arn
       task_definition task_role_arn execution_role_arn log_group_name rule topic_arn queue_url schedule_expression
@@ -42,7 +43,7 @@ module Tether
 
     module_function
 
-    def project(attributes)
+    def project(attributes, type: nil)
       plain = select(attributes, SCALARS.to_h { |key| [key, true] }.merge(OBJECTS))
       DOCUMENTS.each do |key, shape|
         next unless attributes[key].is_a?(String)
@@ -50,7 +51,30 @@ module Tether
         parsed = parse(attributes[key])
         plain[key] = select(parsed, shape).to_json if parsed
       end
+      if type == "aws_sns_topic_subscription"
+        endpoint = subscription_identity(attributes["protocol"], attributes["endpoint"])
+        plain["endpoint"] = endpoint if endpoint
+      end
       plain
+    end
+
+    def subscription_identity(protocol, endpoint)
+      return unless endpoint.is_a?(String)
+
+      case protocol
+      when "http", "https" then subscriber_origin(protocol, endpoint)
+      when "sqs", "lambda", "application", "firehose"
+        endpoint if endpoint.match?(%r{\Aarn:[a-z0-9-]+:[a-z0-9-]+:[a-z0-9-]*:\d{12}:[\w:/.+=@-]+\z})
+      end
+    end
+
+    def subscriber_origin(protocol, endpoint)
+      uri = URI.parse(endpoint)
+      return unless uri.is_a?(URI::HTTP) && uri.scheme == protocol && uri.host
+
+      "#{uri.scheme}://#{uri.host}#{":#{uri.port}" if uri.port != uri.default_port}"
+    rescue URI::Error
+      nil
     end
 
     def select(value, shape)
