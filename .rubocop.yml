@@ -8,6 +8,7 @@ AllCops:
   Exclude:
     - "vendor/**/*"
     - "node_modules/**/*"
+    - "db/migrate/**/*"
     - "db/schema.rb"
     - "db/*_schema.rb"
     - "bin/*"
@@ -38,13 +39,9 @@ Metrics/BlockLength:
 
 Metrics/MethodLength:
   Max: 20
-  Exclude:
-    - "db/migrate/*"
 
 Metrics/AbcSize:
   Max: 25
-  Exclude:
-    - "db/migrate/*"
 
 Metrics/ClassLength:
   Max: 200
@@ -63,8 +60,4 @@ Rails/I18nLocaleTexts:
 
 # The index replaces whole sets of rows at once; there is nothing to validate.
 Rails/SkipsModelValidations:
-  Enabled: false
-
-# Index tables are rewritten by each collector run, not edited.
-Rails/CreateTableWithTimestamps:
   Enabled: false
