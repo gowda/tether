@@ -1,0 +1,70 @@
+plugins:
+  - rubocop-rails
+
+AllCops:
+  NewCops: enable
+  TargetRubyVersion: 3.3
+  SuggestExtensions: false
+  Exclude:
+    - "vendor/**/*"
+    - "node_modules/**/*"
+    - "db/schema.rb"
+    - "db/*_schema.rb"
+    - "bin/*"
+    - "tmp/**/*"
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/Documentation:
+  Enabled: false
+
+Style/FrozenStringLiteralComment:
+  Exclude:
+    - "app/**/*"
+    - "config/**/*"
+    - "db/**/*"
+    - "spec/**/*"
+    - "Gemfile"
+    - "Rakefile"
+    - "config.ru"
+
+Metrics/BlockLength:
+  Exclude:
+    - "spec/**/*"
+    - "config/**/*"
+    - "db/**/*"
+    - "lib/tasks/**/*"
+
+Metrics/MethodLength:
+  Max: 20
+  Exclude:
+    - "db/migrate/*"
+
+Metrics/AbcSize:
+  Max: 25
+  Exclude:
+    - "db/migrate/*"
+
+Metrics/ClassLength:
+  Max: 200
+
+# Plain Ruby, shared with the command-line tool: no ActiveSupport.
+Rails:
+  Exclude:
+    - "lib/tether/**/*"
+    - "lib/tether.rb"
+    - "spec/tether/**/*"
+    - "spec/cli/**/*"
+
+# English only, for now.
+Rails/I18nLocaleTexts:
+  Enabled: false
+
+# The index replaces whole sets of rows at once; there is nothing to validate.
+Rails/SkipsModelValidations:
+  Enabled: false
+
+# Index tables are rewritten by each collector run, not edited.
+Rails/CreateTableWithTimestamps:
+  Enabled: false

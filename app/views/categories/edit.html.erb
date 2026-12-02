@@ -1,0 +1,9 @@
+<% content_for :title, "Categories" %>
+<h1>Categories</h1>
+<p class="small muted">Rules that group resources into applications. A resource joins the first category with a matching rule; Terraform code always wins. These rules live in Tether, not in AWS. Suggested applications are on <%= link_to "Uncategorized", uncategorized_path %>.</p>
+<%= form_with scope: :categories, url: categories_path, method: :patch, class: "panel" do |f| %>
+  <div class="field"><%= f.label :yaml, "categories.yml" %><%= f.text_area :yaml, value: @yaml, rows: 22, class: "mono", spellcheck: false %>
+    <% if @error %><span class="field-error" role="alert"><%= @error %></span><% end %>
+    <span class="hint">Keys of a rule: tags (a value of "*" matches any), arn (a glob), resource_type.</span></div>
+  <div class="row"><%= f.submit "Save", class: "btn btn-dark" %></div>
+<% end %>

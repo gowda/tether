@@ -1,0 +1,7 @@
+<% section = topology.sections.find { |s| s.title == "Events and messaging" } %>
+<% roots = section ? section.roots.reject { |n| n.type == "aws_cloudwatch_event_rule" && n.attributes["schedule_expression"].present? } : [] %>
+<p class="small muted">What sends events to <%= @name %> and where they land.</p>
+<% if roots.empty? %><p class="muted">No topics, queues or event rules in this state.</p><% end %>
+<div class="grid-cards">
+  <% roots.each do |node| %><%= render "applications/tree", node: node, topology: topology %><% end %>
+</div>

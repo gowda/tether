@@ -1,0 +1,13 @@
+<% content_for :title, "Choose an address" %>
+<section class="panel">
+  <h1>Choose an address for <%= @signup.name %></h1>
+  <p class="muted">You are the owner as <%= @signup.email %>. People from <%= @signup.domain %> can sign in.</p>
+  <%= field_error(@signup, :base) %>
+  <%= form_with model: @signup, url: apex_workspaces_path, class: "stack", data: { turbo: false } do |form| %>
+    <label class="field">Address
+      <span class="row"><%= form.text_field :slug, required: true, autofocus: true, style: "flex:1" %> <span class="muted">.<%= TenantHost.base %></span></span>
+      <%= field_error(@signup, :slug) %>
+    </label>
+    <button class="btn btn-dark">Create workspace</button>
+  <% end %>
+</section>

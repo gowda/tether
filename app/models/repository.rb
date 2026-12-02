@@ -1,0 +1,37 @@
+# A Terraform repository: where its code lives and which branch each
+# environment deploys from.
+class Repository < ApplicationRecord
+  belongs_to :project
+  has_many :code_mappings, dependent: :delete_all
+  has_many :state_sources, dependent: :destroy
+  has_many :application_repositories, dependent: :delete_all
+  validates :name, presence: true, uniqueness: { scope: :project_id }
+  validates :github, format: { with: %r{\A[\w.-]+/[\w.-]+\z}, message: "must be owner/name, such as acme/shop" },
+                     allow_blank: true
+  validates :github_id, uniqueness: { scope: :project_id }, allow_nil: true
+  validates :local_path, presence: { message: "is needed for a repository that is not on GitHub" },
+                         unless: -> { github.present? }
+
+  # The project's repository for a repository of the GitHub App installation,
+  # connected now if it was not, with its code history read in the background.
+  def self.connect(project, repo)
+    project.repositories.find_by(github_id: repo.id) || project.repositories.create!(
+      name: repo.full_name, github: repo.full_name, github_id: repo.id, default_branch: repo.default_branch,
+      terraform_dir: "."
+    ).tap { |repository| CodeHistoryJob.perform_later(repository) }
+  end
+
+  def github_url
+    "https://github.com/#{github}" if github.present?
+  end
+
+  # The checkout the history collector reads: a local path in development,
+  # or a clone that CodeHistoryJob keeps under storage/repos.
+  def checkout_path
+    local_path.presence || Rails.root.join("storage", "repos", project_id.to_s, name).to_s
+  end
+
+  def branch_for(environment)
+    branches[environment]
+  end
+end

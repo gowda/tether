@@ -1,0 +1,39 @@
+# Runs a refresh-only plan of one repository and environment through the
+# account's read-only role, and records what changed outside Terraform.
+# The plan takes no lock and changes nothing.
+class DriftJob < TrackedJob
+  limits_concurrency key: ->(repository, environment) { "drift-#{repository.id}-#{environment}" }
+
+  def perform(repository, environment)
+    project = repository.project
+    track(project, "drift", "#{repository.name}-#{environment}") do |run|
+      account = account_for(repository, environment)
+      branch = repository.branch_for(environment) or raise "no branch for #{environment} in #{repository.name}"
+      RepositoryCheckout.new(repository).prepare
+      findings = TerraformPlan.new(repository, branch, AwsSession.new(account).env, log: ->(l) { run.say(l) }).drift
+      record(repository, environment, findings)
+      run.say("#{findings.size} resources drifted")
+    end
+  end
+
+  private
+
+  # The account that holds the state of this repository and environment.
+  def account_for(repository, environment)
+    slug = StateResource.where(project: repository.project, repository: repository.name, environment: environment)
+                        .pick(:account)
+    raise "no state for #{repository.name} in #{environment}" unless slug
+
+    repository.project.aws_accounts.find_by!(slug: slug)
+  end
+
+  def record(repository, environment, findings)
+    scope = DriftFinding.where(project: repository.project, repository: repository.name, environment: environment)
+    scope.where.not(address: findings.pluck(:address)).delete_all
+    findings.each do |finding|
+      record = scope.find_or_initialize_by(address: finding[:address])
+      record.first_seen_at ||= Time.current
+      record.update!(tf_type: finding[:type], drift: finding[:drift])
+    end
+  end
+end

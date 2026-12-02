@@ -1,0 +1,131 @@
+require "rails_helper"
+
+RSpec.describe "GitHub connection" do
+  let!(:tenant) { create_tenant }
+  let(:project) { tenant[2] }
+  let(:github) { instance_double(GithubApp) }
+  let(:repos) do
+    [GithubApp::Repo.new(id: 11, full_name: "acme/infra", default_branch: "main", private: true),
+     GithubApp::Repo.new(id: 12, full_name: "acme/web", default_branch: "main", private: true)]
+  end
+
+  before do
+    allow(GithubApp).to receive(:new).and_return(github)
+    allow(github).to receive(:repositories).and_return(repos)
+  end
+
+  around do |example|
+    keys = { "GITHUB_APP_ID" => "1", "GITHUB_APP_PRIVATE_KEY" => "key", "GITHUB_APP_SLUG" => "tether-test",
+             "GITHUB_WEBHOOK_SECRET" => "hook-secret" }
+    old = keys.keys.index_with { |key| ENV.fetch(key, nil) }
+    ENV.update(keys)
+    example.run
+  ensure
+    ENV.update(old)
+  end
+
+  def turbo
+    { "Accept" => Mime[:turbo_stream].to_s }
+  end
+
+  context "when signed in" do
+    before { sign_in_to(tenant[0], tenant[1]) }
+
+    it "offers to install the app before any repository can be connected" do
+      get "/repositories"
+      expect(response.body).to include("github.com/apps/tether-test/installations/new?state=")
+    end
+
+    context "with an application" do
+      before do
+        rules = "categories:\n  cache:\n    - tags: { managed_by: cache/infra }\n"
+        project.set_setting(Workspace::CATEGORIES_KEY, rules)
+      end
+
+      it "offers the install in the dialog, returning to the application with the dialog open" do
+        get "/apps/cache/repository"
+        state = response.body[/state=([^"&]+)/, 1]
+        expect(GithubApp.install_state(CGI.unescape(CGI.unescapeHTML(state)))).to eq([project, "/apps/cache?connect=1"])
+      end
+
+      it "connects a repository to the application in place" do
+        project.create_github_installation!(installation_id: 99, account_login: "acme", account_type: "Organization")
+        get "/apps/cache"
+        expect(response.body).to include('src="/apps/cache/repository"')
+        get "/apps/cache/repository"
+        expect(response.body).to include('role="option"', 'data-value="acme/infra"', "Filter repositories",
+                                         "Manage on GitHub")
+
+        expect do
+          post "/apps/cache/repository", params: { repository: "acme/infra" }, headers: turbo
+        end.to have_enqueued_job(CodeHistoryJob)
+        expect(response.body).to include('action="refresh"')
+        expect(project.application_repositories.find_by!(application: "cache").repository.github).to eq("acme/infra")
+
+        get "/apps/cache"
+        expect(response.body).to include("described by the code in")
+        expect(response.body).not_to include('src="/apps/cache/repository"')
+        expect(response.body).not_to include('href="/apps/acme-infra"')
+      end
+
+      it "says under the field when the repository is not one Tether can read" do
+        project.create_github_installation!(installation_id: 99, account_login: "acme", account_type: "Organization")
+        post "/apps/cache/repository", params: { repository: "acme/secret" }, headers: turbo
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("Tether can't read acme/secret")
+        expect(project.application_repositories).to be_empty
+      end
+    end
+
+    it "lists the installation's repositories and connects one" do
+      project.create_github_installation!(installation_id: 99, account_login: "acme", account_type: "Organization")
+      get "/repositories"
+      expect(response.body).to include("acme/infra", "acme/web")
+
+      post connect_repositories_path, params: { github_id: 11 }
+      repository = project.repositories.find_by!(github_id: 11)
+      expect(repository).to have_attributes(name: "acme/infra", github: "acme/infra", default_branch: "main")
+
+      get "/repositories"
+      expect(response.body).not_to match(/name="github_id" value="11"/)
+      expect(response.body).to match(/name="github_id" value="12"/)
+    end
+  end
+
+  it "stores the installation when the person who installed it can see it" do
+    state = GithubApp.install_url(project, return_to: "/apps/cache?connect=1")[/state=(.+)\z/, 1]
+    allow(github).to receive(:user_can_see?).with("99", "code-1").and_return(true)
+    allow(github).to receive(:installation).with("99").and_return("account" => { "login" => "acme",
+                                                                                 "type" => "Organization" })
+
+    host! "localhost"
+    get github_setup_path(installation_id: 99, code: "code-1", state: CGI.unescape(state))
+    expect(project.reload.github_installation).to have_attributes(installation_id: 99, account_login: "acme")
+    expect(response).to redirect_to(%r{acme\.localhost.*/apps/cache\?connect=1})
+  end
+
+  it "refuses an install whose link has expired" do
+    host! "localhost"
+    get github_setup_path(installation_id: 99, code: "code-1", state: "forged")
+    expect(response).to have_http_status(:bad_request)
+    expect(project.reload.github_installation).to be_nil
+  end
+
+  it "forgets an installation that was removed on GitHub" do
+    project.create_github_installation!(installation_id: 99, account_login: "acme", account_type: "Organization")
+    body = { action: "deleted", installation: { id: 99 } }.to_json
+    signature = "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', 'hook-secret', body)}"
+
+    headers = { "X-Hub-Signature-256" => signature, "X-GitHub-Event" => "installation",
+                "CONTENT_TYPE" => "application/json" }
+    post "/github/webhooks", params: body, headers: headers
+    expect(response).to have_http_status(:no_content)
+    expect(project.reload.github_installation).to be_nil
+  end
+
+  it "ignores a webhook without a valid signature" do
+    post "/github/webhooks", params: "{}",
+                             headers: { "X-Hub-Signature-256" => "sha256=bad", "CONTENT_TYPE" => "application/json" }
+    expect(response).to have_http_status(:unauthorized)
+  end
+end

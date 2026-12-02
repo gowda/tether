@@ -1,0 +1,31 @@
+<% content_for :title, "AWS accounts" %>
+<div class="row-between">
+  <h1>AWS accounts</h1>
+  <div class="row">
+    <%= render "scans/button", name: "scan_all", project: current_project if @accounts.any? %>
+    <%= link_to "Add an account", new_account_path, class: "btn btn-dark" %>
+  </div>
+</div>
+<table class="list large">
+  <thead><tr><th>Account</th><th>Region</th><th>Access</th><th class="shrink">Discovery</th><th class="shrink"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+    <% @accounts.each do |account| %>
+      <tr>
+        <td><div class="stack-tight"><%= link_to account.name, account_path(account), class: "item-title" %>
+          <span class="small muted">Account ID <span class="mono"><%= account.account_id %></span></span></div></td>
+        <td><%= account.region %></td>
+        <td><span class="status <%= account.verified? ? "ok" : "bad" %>"><% if account.verified? %>Verified<%= check_icon %><% else %><%= account.role_arn.present? ? "not verified" : "no role yet" %><% end %></span></td>
+        <td class="shrink"><%= render "sync_runs/slot", kind: "discovery", subject: account.slug %></td>
+        <td class="shrink"><%= render "accounts/row_job", account: account, kind: "discovery" %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<% if current_project.repositories.any? %>
+  <h2>Code history</h2>
+  <table class="list large"><tbody>
+    <% current_project.repositories.order(:name).each do |repository| %>
+      <tr><td><%= repository.name %></td><td><%= render "sync_runs/slot", kind: "history", subject: repository.name %></td></tr>
+    <% end %>
+  </tbody></table>
+<% end %>

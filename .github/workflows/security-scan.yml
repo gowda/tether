@@ -1,0 +1,33 @@
+name: security-scan
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUBY_VERSION: "3.4.13"
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ env.RUBY_VERSION }}
+          bundler-cache: true
+      - run: bin/brakeman --no-pager
+      - run: bin/bundler-audit check --update
+      - run: >-
+          docker run --rm -v "$PWD:/src" -w /src ghcr.io/google/osv-scanner:v2.7.1
+          scan source --lockfile=yarn.lock
+      - run: >-
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.187.0
+          semgrep scan --config p/javascript --metrics=off --error .

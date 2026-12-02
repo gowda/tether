@@ -1,0 +1,9 @@
+<% button = ScansHelper::SCAN_BUTTONS.fetch(name) %>
+<div id="<%= name %>">
+  <% if ScansHelper.scanning?(project) %>
+    <button class="<%= button[:style] %>" disabled>Scanning <span class="spinner" aria-hidden="true"></span></button>
+  <% else %>
+    <%= button_to button[:label], scan_path, params: { button: name }, class: button[:style],
+                  data: { turbo_submits_with: "Scanning <span class=\"spinner\" aria-hidden=\"true\"></span>" } %>
+  <% end %>
+</div>

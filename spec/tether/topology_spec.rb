@@ -1,0 +1,87 @@
+# frozen_string_literal: true
+
+RSpec.describe Tether::Topology do
+  subject(:topology) { described_class.new(rows, owners: { "sg-web" => "network/infra", topic => "orders/infra" }) }
+
+  let(:topic) { "arn:aws:sns:us-east-1:111111111111:orders-events" }
+  let(:rows) do
+    Tether::StateFile.parse(read_fixture("flow.tfstate")).map do |entry|
+      { "repository" => "shop", "environment" => "develop", "address" => entry.address, "type" => entry.type,
+        "mode" => entry.mode, "attributes" => entry.attributes, "tags" => entry.tags }
+    end
+  end
+
+  def section(title)
+    topology.sections.find { |s| s.title == title }
+  end
+
+  def path(node, *labels)
+    labels.reduce(node) do |current, label|
+      current.children.find { |edge| edge.label == label }&.node or raise "no #{label} under #{current.key}"
+    end
+  end
+
+  it "starts ingress at the shared load balancer and follows traffic to the service" do
+    lb = section("Ingress").roots.first
+    expect(topology.kind(lb)).to eq("Load balancer")
+    service = path(lb, "listener", "forwards to", "sends traffic to")
+    expect(topology.name(service)).to eq("shop-web")
+    expect(topology.name(path(service, "security group"))).to eq("allow-http")
+    expect(path(service, "security group").owner).to eq("network/infra")
+  end
+
+  it "folds forwarding rules into routes on the target group and keeps redirects on the listener" do
+    listener = path(section("Ingress").roots.first, "listener")
+    group = path(listener, "forwards to")
+    expect(group.routes.map { |rule| topology.route(rule) }).to eq(["shop.example.com /api/*"])
+    redirect = path(listener, "rule")
+    expect(topology.details(redirect)).to include("redirects to shop.example.com (HTTP_301)")
+  end
+
+  it "hangs the task definition, its roles, logs and autoscaling under the service" do
+    service = path(section("Ingress").roots.first, "listener", "forwards to", "sends traffic to")
+    task = path(service, "runs")
+    expect(path(task, "task role", "inline policy").address).to eq("aws_iam_role_policy.queues")
+    expect(path(task, "logs").address).to eq("module.web.aws_cloudwatch_log_group.web")
+    expect(path(service, "autoscaling").address).to eq("aws_appautoscaling_target.web")
+  end
+
+  it "starts messaging at a topic another repository owns and follows it to the dead-letter queue" do
+    root = section("Events and messaging").roots.first
+    expect([root.placeholder, root.owner]).to eq([true, "orders/infra"])
+    queue = path(root, "subscription", "delivers to")
+    expect(topology.grants(queue)).to eq(["role shop-task may sqs:ReceiveMessage"])
+    expect(path(queue, "dead-letter queue").address).to eq("aws_sqs_queue.orders_dlq")
+  end
+
+  it "reads a data source once however many modules declare it, and drops ones that lead nowhere" do
+    expect(topology.nodes.count { |node| node.type == "aws_lb" }).to eq(1)
+    expect(topology.nodes.map(&:type)).to include("aws_caller_identity")
+    expect(topology.sections.flat_map(&:roots).map(&:type)).not_to include("aws_caller_identity")
+  end
+
+  it "drops the repository and environment from names, and keeps hosts whole" do
+    names = topology.nodes.select(&:managed?).to_h { |node| [node.address, topology.short_name(node)] }
+    expect(names).to include("aws_ecs_service.web" => "web", "aws_sqs_queue.orders_dlq" => "orders-dlq",
+                             "module.web.aws_cloudwatch_log_group.web" => "/ecs/web",
+                             "aws_sns_topic_subscription.orders" => "sqs orders",
+                             "aws_lb_listener_rule.old_host" => "old.example.com")
+  end
+
+  it "finds the running tasks of a service by its cluster and name" do
+    task = { "arn" => "arn:aws:ecs:us-east-1:111111111111:task/main/abc",
+             "details" => { "group" => "service:shop-web",
+                            "cluster_arn" => "arn:aws:ecs:us-east-1:111111111111:cluster/main" } }
+    other = { "arn" => "t2", "details" => { "group" => "service:shop-web", "cluster_arn" => "x:cluster/other" } }
+    with_tasks = described_class.new(rows, tasks: [task, other])
+    service = with_tasks.nodes.find { |node| node.type == "aws_ecs_service" }
+    expect(with_tasks.tasks(service)).to eq([task])
+  end
+
+  it "puts what nothing leads to under Other and counts every managed resource once" do
+    expect(section("Other").roots.map(&:address)).to eq(["aws_iam_service_linked_role.x"])
+    seen = {}
+    total = topology.sections.sum { |s| s.roots.sum { |root| topology.resource_count(root, seen) } }
+    expect(total).to eq(rows.count { |row| row["mode"] == "managed" })
+  end
+end

@@ -1,0 +1,53 @@
+# Tether keeps three PostgreSQL databases: the index (primary), the job
+# queue (Solid Queue) and Action Cable messages (Solid Cable). Each can move
+# to its own server by changing its host.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  host: <%= ENV["TETHER_DATABASE_HOST"] %>
+  port: <%= ENV["TETHER_DATABASE_PORT"] %>
+  username: <%= ENV["TETHER_DATABASE_USERNAME"] %>
+  password: <%= ENV["TETHER_DATABASE_PASSWORD"] %>
+
+# On macOS, libpq crashes in forked processes (Solid Queue workers) while it
+# tries Kerberos encryption, which a local database never offers.
+local: &local
+  <<: *default
+  gssencmode: disable
+
+development:
+  primary:
+    <<: *local
+    database: tether_development
+  queue:
+    <<: *local
+    database: tether_development_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *local
+    database: tether_development_cable
+    migrations_paths: db/cable_migrate
+
+test:
+  primary:
+    <<: *default
+    database: tether_test
+  queue:
+    <<: *default
+    database: tether_test_queue
+    migrations_paths: db/queue_migrate
+
+production:
+  primary:
+    <<: *default
+    database: tether
+  queue:
+    <<: *default
+    host: <%= ENV.fetch("TETHER_QUEUE_DATABASE_HOST") { ENV["TETHER_DATABASE_HOST"] } %>
+    database: tether_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *default
+    database: tether_cable
+    migrations_paths: db/cable_migrate

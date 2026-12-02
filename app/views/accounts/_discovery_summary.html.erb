@@ -1,0 +1,18 @@
+<% items = InventoryItem.where(project: account.project, account: account.slug) %>
+<% total = items.count %>
+<% if total.positive? %>
+  <% services = items.where.not(service: nil).group(:service).order(Arel.sql("COUNT(*) DESC")).count %>
+  <% regions = items.distinct.order(:region).pluck(:region).compact %>
+  <% tasks = items.where(resource_type: "ecs:task").pluck(:arn) %>
+  <table class="list"><tbody>
+    <tr><td class="muted">Resources</td>
+      <td><%= number_with_delimiter(total) %> across <%= pluralize(services.size, "AWS service") %></td></tr>
+    <tr><td class="muted">Regions</td><td><%= regions.map { |region| region == "global" ? "Global" : region }.join(", ") %></td></tr>
+    <% if tasks.any? %>
+      <tr><td class="muted">Running ECS tasks</td>
+        <td><%= number_with_delimiter(tasks.size) %> in <%= pluralize(tasks.map { |arn| arn.split("/")[1] }.uniq.size, "cluster") %></td></tr>
+    <% end %>
+    <tr><td class="muted">Most used</td>
+      <td><%= safe_join(services.first(5).map { |service, count| "#{service_name(service)} #{number_with_delimiter(count)}" }, " · ") %></td></tr>
+  </tbody></table>
+<% end %>

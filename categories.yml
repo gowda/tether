@@ -1,0 +1,12 @@
+# Manual categorization. A resource that no Terraform state owns joins the
+# first category with a matching rule; the rest stay in Uncategorized.
+# In one rule every key must match. A tag value of "*" matches any value, and
+# an arn is a glob. Change this file through a pull request.
+#
+# categories:
+#   redis-service:
+#     - tags: { managed_by: redis-service/infra }
+#   observability:
+#     - tags: { application: observability }
+#     - arn: "arn:aws:sns:*:*:cloudwatch-alarm-*"
+categories: {}

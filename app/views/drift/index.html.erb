@@ -1,0 +1,41 @@
+<% content_for :title, "Drift" %>
+<% if @repositories.empty? %>
+  <h1>Drift</h1>
+  <div class="action-row">
+    <div class="action-text"><b>Connect repository</b>
+      <span>Drift compares what runs in AWS with the Terraform that defines it, so it needs the repositories that manage these resources.</span></div>
+    <%= link_to "Connect repository", repositories_path, class: "btn btn-dark" %>
+  </div>
+<% else %>
+<div class="row-between">
+  <div class="stack-tight"><h1>Drift</h1>
+    <p class="small muted"><%= pluralize(@findings.size, "resource") %> whose live state differs from code<%= " in #{current_environment}" if current_environment %></p></div>
+  <%= button_to "Check drift now", drift_check_path, class: "btn btn-dark" %>
+</div>
+<% @repositories.each do |repository| %><%= render "sync_runs/slot", kind: "drift", subject: "#{repository.name}-#{current_environment}" %><% end %>
+<% if @findings.any? %>
+  <div class="grid-2">
+    <table class="list"><tbody>
+      <% @findings.each do |finding| %>
+        <tr <%= 'aria-current="true"'.html_safe if finding == @selected %>>
+          <td><%= aws_icon(type: finding.tf_type, small: true) %></td>
+          <td><%= link_to finding.address, drift_path(id: finding.id) %><div class="tiny muted"><%= finding.repository %> · since <%= time_ago_in_words(finding.first_seen_at) %> ago</div></td>
+        </tr>
+      <% end %>
+    </tbody></table>
+    <% if @selected %>
+      <section class="panel">
+        <h2 class="mono"><%= @selected.address %></h2>
+        <p class="small muted"><%= @selected.repository %> · <%= @selected.environment %> · <%= @selected.drift.map { |d| d["action"] }.join(", ") %></p>
+        <div class="grid-2">
+          <div class="stack-tight"><h3>Accept live</h3><p class="small">Update the code to match what runs now.</p>
+            <p class="small muted">Change the block of <code><%= @selected.address %></code> to the live values, then open a pull request.</p></div>
+          <div class="stack-tight"><h3>Reject live</h3><p class="small">Put back the code version through your normal pipeline.</p>
+            <%= code_block("terraform apply -target='#{@selected.address}'") %></div>
+        </div>
+        <p class="small muted">Tether never changes AWS itself. Both actions give you text to review and merge.</p>
+      </section>
+    <% end %>
+  </div>
+<% end %>
+<% end %>

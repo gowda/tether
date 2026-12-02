@@ -1,0 +1,9 @@
+<% probes = account.verification.to_h["probes"] || [] %>
+<% if probes.any? %>
+  <table class="list"><tbody>
+    <% probes.each do |probe| %>
+      <tr><td><% if busy %><span class="badge busy"><%= probe["ok"] ? "Ok" : "Failed" %><span class="spinner" aria-hidden="true"></span></span><% else %><span class="badge <%= probe['ok'] ? 'ok' : 'bad' %>"><%= probe["ok"] ? "Ok" : "Failed" %></span><% end %></td>
+        <td><%= probe["feature"] %></td><td class="mono small"><%= probe["action"] %></td><td class="small"><%= probe["message"] %></td></tr>
+    <% end %>
+  </tbody></table>
+<% end %>

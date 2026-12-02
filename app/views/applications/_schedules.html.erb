@@ -1,0 +1,11 @@
+<% rules = topology.nodes.select { |n| n.type == "aws_cloudwatch_event_rule" && n.attributes["schedule_expression"].present? } %>
+<p class="small muted">EventBridge rules that run on a schedule, and what they run.</p>
+<% if rules.empty? %><p class="muted">No scheduled rules in this state.</p><% end %>
+<div class="grid-cards">
+  <% rules.each do |node| %>
+    <div class="stack-tight">
+      <%= flow_node(topology, node, note: node.attributes["schedule_expression"]) %>
+      <% node.children.each do |edge| %><%= flow_support(topology, edge) %><% end %>
+    </div>
+  <% end %>
+</div>

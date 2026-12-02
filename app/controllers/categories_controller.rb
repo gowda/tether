@@ -1,0 +1,44 @@
+# The category rules of the project, kept in Tether: they say which
+# application a resource without Terraform state belongs to.
+class CategoriesController < ApplicationController
+  def edit
+    @yaml = workspace.categories_yaml
+  end
+
+  def update
+    @yaml = params.expect(categories: [:yaml])[:yaml].to_s
+    CategoryRules.validate!(@yaml)
+    current_project.set_setting(Workspace::CATEGORIES_KEY, @yaml)
+    redirect_to edit_categories_path
+  rescue CategoryRules::Invalid => e
+    @error = e.message
+    render :edit, status: :unprocessable_content
+  end
+
+  # Adds rules: one suggested application under the chosen name, all of
+  # them under their suggested names, or a category for the selected
+  # resources.
+  def accept
+    rules = CategoryRules.new(workspace.categories_yaml)
+    add_rules(rules)
+    current_project.set_setting(Workspace::CATEGORIES_KEY, rules.to_yaml)
+    redirect_to params[:from] == "suggestion" ? application_path(chosen_category) : uncategorized_path
+  end
+
+  private
+
+  def add_rules(rules)
+    suggestions = ApplicationSuggestions.new(workspace)
+    if params[:arns].present?
+      rules.add_arns(chosen_category, Array(params[:arns]))
+    elsif params[:all]
+      suggestions.list.each { |s| ApplicationSuggestions.accept(rules, s, s.name) }
+    elsif (suggestion = suggestions.find(params.expect(:suggestion)))
+      ApplicationSuggestions.accept(rules, suggestion, chosen_category)
+    end
+  end
+
+  def chosen_category
+    params.require(:category).strip
+  end
+end

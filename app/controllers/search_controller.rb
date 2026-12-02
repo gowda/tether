@@ -1,0 +1,15 @@
+# Finds resources by name, ARN or tag value.
+class SearchController < ApplicationController
+  LIMIT = 200
+
+  def show
+    @query = params[:q].to_s.strip
+    @results = @query.empty? ? [] : workspace.items.select { |item| match?(item, @query.downcase) }.first(LIMIT)
+  end
+
+  private
+
+  def match?(item, query)
+    [item.name, item.arn, *item.tags.to_a.flatten].any? { |text| text.to_s.downcase.include?(query) }
+  end
+end

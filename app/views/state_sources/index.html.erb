@@ -1,0 +1,6 @@
+<% content_for :title, "Terraform state · #{@repository.name}" %>
+<p class="breadcrumb"><%= link_to "Repositories", repositories_path %> / <%= link_to @repository.name, application_path(workspace.application_for(@repository)) %> / Terraform state</p>
+<h1>Terraform state</h1>
+<p class="small muted">Optional. Tether maps the code of <%= @repository.name %> to your AWS resources on its own.
+  Where a block could describe more than one resource, the Terraform state says which one it is.</p>
+<%= render "state_sources/section", repository: @repository, source: @source %>

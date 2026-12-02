@@ -1,0 +1,42 @@
+<%# The blocks of a repository and the AWS resources each one describes. %>
+<% errors ||= {} %>
+<section class="panel" id="<%= dom_id(repository, :code) %>">
+  <h2>Code</h2>
+  <% if mappings.empty? %>
+    <p class="small muted">No block in <%= repository.name %> fits a resource in AWS yet. Tether looks again each time it reads the code.</p>
+  <% else %>
+    <% ambiguous = mappings.count { |m| m.level == "ambiguous" } %>
+    <% if ambiguous.positive? %>
+      <div class="notice"><%= pluralize(ambiguous, "block") %> could describe more than one resource. Pick the right one for each,
+        or <%= link_to "add a Terraform state", repository_state_sources_path(repository) %> and Tether will confirm them for you.</div>
+    <% end %>
+    <table class="list">
+      <thead><tr><th>Block</th><th>Match</th><th>Resource</th></tr></thead>
+      <tbody>
+        <% mappings.each do |mapping| %>
+          <tr id="<%= dom_id(mapping) %>">
+            <td><code><%= mapping.block_address %></code>
+              <div class="tiny muted mono"><%= link_to_if repository.github, "#{mapping.path}:#{mapping.first_line}",
+                    github_blob_url(repository.github, mapping_block(mapping)) %></div></td>
+            <td><span class="badge <%= 'ok' unless mapping.level == 'ambiguous' %>"><%= mapping_level_label(mapping) %></span></td>
+            <td>
+              <% if mapping.level == "ambiguous" %>
+                <%= form_with url: code_mapping_path(mapping), method: :patch do |f| %>
+                  <div class="field">
+                    <%= f.label :arn, "Which resource is it?", for: "arn_#{mapping.id}" %>
+                    <%= f.select :arn, mapping.candidates.map { |arn| [Tether::Catalog.short_name(arn), arn] },
+                                 { include_blank: "Choose one of #{mapping.candidates.size}" }, id: "arn_#{mapping.id}" %>
+                    <% if errors[mapping.id] %><div class="field-error"><%= errors[mapping.id] %></div><% end %>
+                  </div>
+                  <div class="row"><%= f.submit "Confirm", class: "btn" %></div>
+                <% end %>
+              <% else %>
+                <% mapping.arns.each do |arn| %><div><%= link_to Tether::Catalog.short_name(arn), resource_path_for(arn) %></div><% end %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>

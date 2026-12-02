@@ -1,0 +1,19 @@
+<% apps = workspace.repository_names %>
+<%= nav_link "Overview", root_path, current: current_page?(root_path) %>
+<%= nav_link "Applications", root_path %>
+<% apps.each do |name| %>
+  <%= nav_link name, application_path(name), sub: true, current: request.path == application_path(name) %>
+<% end %>
+<% workspace.category_names.each do |name| %>
+  <%= nav_link name, application_path(name), sub: true, current: request.path == application_path(name) %>
+<% end %>
+<div class="divider"></div>
+<%= nav_link "Uncategorized", uncategorized_path, count: workspace.uncategorized.size, current: current_page?(uncategorized_path) %>
+<%= nav_link "Drift", drift_path, count: DriftFinding.where(project: current_project).count, current: current_page?(drift_path) %>
+<%= nav_link "Cost", cost_path, current: current_page?(cost_path) %>
+<%= nav_link "Hidden", hidden_path, count: workspace.hidden.size, current: current_page?(hidden_path) %>
+<div class="divider"></div>
+<%= nav_link "AWS accounts", accounts_path, count: current_project.aws_accounts.count, current: request.path.start_with?("/accounts") %>
+<%= nav_link "Repositories", repositories_path, count: current_project.repositories.count, current: request.path.start_with?("/repositories") %>
+<%= nav_link "Categories", edit_categories_path, current: request.path.start_with?("/categories") %>
+<%= nav_link "Jobs", "/jobs" %>

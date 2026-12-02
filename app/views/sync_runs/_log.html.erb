@@ -1,0 +1,8 @@
+<div id="<%= sync_run.log_dom_id %>" class="stack">
+  <div class="row">
+    <%= run_status(sync_run) %>
+    <span class="small muted">Started <%= l(sync_run.started_at || sync_run.created_at, format: :long) %><% if sync_run.finished_at %> · took <%= distance_of_time_in_words(sync_run.started_at || sync_run.created_at, sync_run.finished_at, include_seconds: true) %><% end %></span>
+  </div>
+  <% if sync_run.error %><p class="errors"><%= sync_run.error %></p><% end %>
+  <div class="log log-page mono"><%= sync_run.log.presence || "Nothing logged yet." %></div>
+</div>
