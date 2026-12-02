@@ -10,10 +10,11 @@ class CostJob < TrackedJob
     track do |run|
       period = { start: 2.months.ago.beginning_of_month.to_date.iso8601,
                  end: Date.current.next_month.beginning_of_month.iso8601 }
-      DIMENSIONS.each do |dimension, group|
-        count = store(account, dimension, fetch(session.cost_explorer, period, group))
-        run.say("#{count} #{dimension} lines")
+      rows = DIMENSIONS.flat_map do |dimension, group|
+        collect_dimension(account, session.cost_explorer, period, dimension, group)
       end
+      commit_snapshot(account, rows)
+      run.say("#{rows.size} cost lines")
     end
   end
 
@@ -23,19 +24,22 @@ class CostJob < TrackedJob
     [account.project, "cost", account.slug]
   end
 
-  def fetch(client, period, group)
-    client.get_cost_and_usage(time_period: period, granularity: "MONTHLY", metrics: ["UnblendedCost"],
-                              group_by: [group]).results_by_time
+  def collect_dimension(account, client, period, dimension, group)
+    response = client.get_cost_and_usage(time_period: period, granularity: "MONTHLY", metrics: ["UnblendedCost"],
+                                         group_by: [group])
+    response.each_page.flat_map do |page|
+      page.results_by_time.flat_map do |result|
+        month = Date.parse(result.time_period.start)
+        result.groups.map { |entry| line(account, dimension, month, entry) }
+      end
+    end
   end
 
-  def store(account, dimension, results)
-    rows = results.flat_map do |result|
-      month = Date.parse(result.time_period.start)
-      result.groups.map { |group| line(account, dimension, month, group) }
+  def commit_snapshot(account, rows)
+    CostLine.transaction do
+      CostLine.where(project: account.project, account: account.slug).delete_all
+      CostLine.insert_all!(rows) if rows.any?
     end
-    CostLine.where(project: account.project, account: account.slug, dimension: dimension).delete_all
-    CostLine.insert_all(rows.uniq { |r| r.values_at(:month, :key) }) if rows.any?
-    rows.size
   end
 
   # A tag group key reads "managed_by$value"; the value alone is kept.
