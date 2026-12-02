@@ -5,7 +5,7 @@ class CodeHistoryJob < TrackedJob
   limits_concurrency key: ->(repository) { "history-#{repository.id}" }
 
   def perform(repository)
-    track(repository.project, "history", repository.name) do |run|
+    track do |run|
       project_context = ProjectContext.new(repository.project)
       map_code(repository, project_context, run)
       read_history(repository, project_context, run)
@@ -13,6 +13,10 @@ class CodeHistoryJob < TrackedJob
   end
 
   private
+
+  def run_target(repository)
+    [repository.project, "history", repository.name]
+  end
 
   def map_code(repository, project_context, run)
     path = RepositoryCheckout.new(repository).prepare

@@ -5,7 +5,7 @@ class CostJob < TrackedJob
                  "managed_by" => { type: "TAG", key: "managed_by" } }.freeze
 
   def perform(account, session: AwsSession.new(account))
-    track(account.project, "cost", account.slug) do |run|
+    track do |run|
       period = { start: 2.months.ago.beginning_of_month.to_date.iso8601,
                  end: Date.current.next_month.beginning_of_month.iso8601 }
       DIMENSIONS.each do |dimension, group|
@@ -16,6 +16,10 @@ class CostJob < TrackedJob
   end
 
   private
+
+  def run_target(account, *)
+    [account.project, "cost", account.slug]
+  end
 
   def fetch(client, period, group)
     client.get_cost_and_usage(time_period: period, granularity: "MONTHLY", metrics: ["UnblendedCost"],

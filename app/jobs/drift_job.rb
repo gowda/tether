@@ -5,8 +5,7 @@ class DriftJob < TrackedJob
   limits_concurrency key: ->(repository, environment) { "drift-#{repository.id}-#{environment}" }
 
   def perform(repository, environment)
-    project = repository.project
-    track(project, "drift", "#{repository.name}-#{environment}") do |run|
+    track do |run|
       account = account_for(repository, environment)
       branch = repository.branch_for(environment) or raise "no branch for #{environment} in #{repository.name}"
       RepositoryCheckout.new(repository).prepare
@@ -17,6 +16,10 @@ class DriftJob < TrackedJob
   end
 
   private
+
+  def run_target(repository, environment)
+    [repository.project, "drift", "#{repository.name}-#{environment}"]
+  end
 
   # The account that holds the state of this repository and environment.
   def account_for(repository, environment)

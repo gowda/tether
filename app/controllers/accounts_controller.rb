@@ -1,8 +1,6 @@
 # AWS accounts of the current project, and onboarding: the role to create,
 # the access check, discovery.
 class AccountsController < ApplicationController
-  include AccountSections
-
   before_action :set_account, except: %i[index new create]
 
   def index
@@ -28,15 +26,11 @@ class AccountsController < ApplicationController
     end
   end
 
-  # Saving stays where it was made: the edit form, or the role step of the
-  # account page, morphs in place with each message under its field.
   def update
-    saved = @account.update(account_params)
-    status = saved ? :ok : :unprocessable_content
-    if params[:section] == "access_step"
-      render_section(@account, :access_step, status: status)
-    else
-      render_section(@account, :form, target: :form, saved: saved, status: status)
+    @saved = @account.update(account_params)
+    respond_to do |format|
+      format.turbo_stream { render :update, status: @saved ? :ok : :unprocessable_content }
+      format.html { redirect_to account_path(@account) }
     end
   end
 
@@ -46,11 +40,19 @@ class AccountsController < ApplicationController
   end
 
   def check
-    start(AccessCheckJob, "access")
+    AccessCheckJob.perform_later(@account)
+    respond_to do |format|
+      format.turbo_stream
+      format.html { redirect_to account_path(@account) }
+    end
   end
 
   def discover
-    start(DiscoveryJob, "discovery")
+    DiscoveryJob.perform_later(@account)
+    respond_to do |format|
+      format.turbo_stream
+      format.html { redirect_to account_path(@account) }
+    end
   end
 
   def cloudformation
@@ -59,17 +61,6 @@ class AccountsController < ApplicationController
   end
 
   private
-
-  # Records the run as queued so the button shows it at once, then answers
-  # by replacing only what shows that job: its box on the account page, or
-  # its button and status in the accounts table. Missing targets are skipped.
-  def start(job, kind)
-    start_job(@account, job, kind)
-    respond_to do |format|
-      format.turbo_stream { render turbo_stream: job_streams(@account, kind) }
-      format.html { redirect_to account_path(@account) }
-    end
-  end
 
   def set_account
     @account = current_project.aws_accounts.find(params.expect(:id))

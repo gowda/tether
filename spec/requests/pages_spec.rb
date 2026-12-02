@@ -225,7 +225,7 @@ RSpec.describe "Pages" do
     post check_account_path(account), headers: { "Accept" => Mime[:turbo_stream].to_s }
     failed = AccessCheck::Probe.new(feature: "Role", action: "sts:AssumeRole", ok: false, message: "denied")
     allow(AccessCheck).to receive(:new).and_return(instance_double(AccessCheck, run: [failed]))
-    expect { AccessCheckJob.perform_now(account) }.not_to(change { project.sync_runs.count })
+    expect { perform_enqueued_jobs(only: AccessCheckJob) }.not_to(change { project.sync_runs.count })
     expect(SyncRun.latest(project, "access", account.slug).status).to eq("succeeded")
   end
 

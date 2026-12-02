@@ -2,7 +2,7 @@
 # fewer tasks than they want, and dead-letter queues with messages.
 class HealthJob < TrackedJob
   def perform(account, session: AwsSession.new(account))
-    track(account.project, "health", account.slug) do |run|
+    track do |run|
       signals = alarms(account, session) + short_services(account) + dead_letters(account, session)
       HealthSignal.transaction do
         HealthSignal.where(project: account.project, account: account.slug).delete_all
@@ -13,6 +13,10 @@ class HealthJob < TrackedJob
   end
 
   private
+
+  def run_target(account, *)
+    [account.project, "health", account.slug]
+  end
 
   def alarms(_account, session)
     session.cloudwatch.describe_alarms(state_value: "ALARM").flat_map(&:metric_alarms).map do |alarm|

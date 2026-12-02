@@ -9,14 +9,19 @@ class StateSourcesController < ApplicationController
 
   # Adding a source for an environment replaces the earlier one.
   def create
-    source = build_source(params.expect(state_source: %i[environment aws_account_id file bucket object_key]))
-    previous = [source.aws_account_id_was && AwsAccount.find(source.aws_account_id_was).slug, source.key_was]
-    return render_section(source, status: :unprocessable_content) unless source.save
-
-    current = [source.aws_account.slug, source.key]
-    project_context.store.replace_state(*previous, []) if previous.all? && previous != current
-    read_state
-    render_section(new_source)
+    @source = build_source(params.expect(state_source: %i[environment aws_account_id file bucket object_key]))
+    previous = previous_state(@source)
+    status = @source.save ? :ok : :unprocessable_content
+    if status == :ok
+      current = [@source.aws_account.slug, @source.key]
+      project_context.store.replace_state(*previous, []) if previous.all? && previous != current
+      StateSyncJob.perform_later(@repository)
+      @source = new_source
+    end
+    respond_to do |format|
+      format.turbo_stream { render :create, status: status }
+      format.html { redirect_to repository_state_sources_path(@repository) }
+    end
   end
 
   def destroy
@@ -24,7 +29,11 @@ class StateSourcesController < ApplicationController
     project_context.store.replace_state(source.aws_account.slug, source.key, [])
     source.destroy!
     CodeHistoryJob.perform_later(@repository)
-    render_section(new_source)
+    @source = new_source
+    respond_to do |format|
+      format.turbo_stream { render :destroy, status: :ok }
+      format.html { redirect_to repository_state_sources_path(@repository) }
+    end
   end
 
   private
@@ -41,26 +50,12 @@ class StateSourcesController < ApplicationController
     source
   end
 
+  def previous_state(source)
+    [source.aws_account_id_was && AwsAccount.find(source.aws_account_id_was).slug, source.key_was]
+  end
+
   def new_source
     @repository.state_sources.new(environment: current_environment,
                                   aws_account: current_project.aws_accounts.order(:name).first)
-  end
-
-  def read_state
-    current_project.sync_runs.create!(kind: "state", subject: @repository.name)
-    StateSyncJob.perform_later(@repository)
-  end
-
-  def render_section(source, status: :ok)
-    respond_to do |format|
-      format.turbo_stream do
-        locals = { repository: @repository, source: source }
-        stream = turbo_stream.replace(
-          helpers.dom_id(@repository, :state), method: :morph, partial: "state_sources/section", locals: locals
-        )
-        render turbo_stream: stream, status: status
-      end
-      format.html { redirect_to repository_state_sources_path(@repository) }
-    end
   end
 end

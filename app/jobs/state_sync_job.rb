@@ -4,7 +4,7 @@ class StateSyncJob < TrackedJob
   limits_concurrency key: ->(repository, **) { "state-#{repository.id}" }
 
   def perform(repository, map_code: true)
-    track(repository.project, "state", repository.name) do |run|
+    track do |run|
       project_context = ProjectContext.new(repository.project)
       sessions = {}
       repository.state_sources.includes(:aws_account).find_each do |source|
@@ -15,6 +15,10 @@ class StateSyncJob < TrackedJob
   end
 
   private
+
+  def run_target(repository, *)
+    [repository.project, "state", repository.name]
+  end
 
   def read(source, project_context, run, sessions)
     account = source.aws_account

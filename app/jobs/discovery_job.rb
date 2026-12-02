@@ -4,7 +4,7 @@ class DiscoveryJob < TrackedJob
   limits_concurrency key: ->(account) { "discovery-#{account.id}" }
 
   def perform(account, session: AwsSession.new(account))
-    track(account.project, "discovery", account.slug) do |run|
+    track do |run|
       discovery = discover(account, session, run)
       annotate(discovery.resources, session, run)
       store = IndexStore.new(account.project)
@@ -15,6 +15,10 @@ class DiscoveryJob < TrackedJob
   end
 
   private
+
+  def run_target(account, *)
+    [account.project, "discovery", account.slug]
+  end
 
   def annotate(resources, session, run)
     progress = ->(line) { run.say(line) }
