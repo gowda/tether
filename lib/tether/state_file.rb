@@ -20,22 +20,54 @@ module Tether
     end
 
     def initialize(data)
+      raise Error, "state must be an object" unless data.is_a?(Hash)
+
       version = data["version"]
       raise Error, "unsupported state version: #{version.inspect}" unless version == 4
 
-      @resources = data.fetch("resources", [])
+      @resources = array_field(data, "resources")
     end
 
     def entries
       @resources.flat_map do |resource|
-        resource.fetch("instances", []).map { |instance| entry(resource, instance) }
+        validate_resource!(resource)
+        array_field(resource, "instances").map { |instance| entry(resource, instance) }
       end
     end
 
     private
 
-    def entry(resource, instance)
+    def array_field(object, key)
+      value = object.fetch(key, [])
+      raise Error, "#{key} must be an array" unless value.is_a?(Array)
+
+      value
+    end
+
+    def validate_resource!(resource)
+      valid = resource.is_a?(Hash) && %w[type name].all? do |key|
+        resource[key].is_a?(String) && !resource[key].empty?
+      end
+      raise Error, "invalid state resource" unless valid
+    end
+
+    def attributes_for(instance)
+      raise Error, "invalid state resource instance" unless instance.is_a?(Hash)
+
       attributes = instance.fetch("attributes", {}) || {}
+      raise Error, "instance attributes must be an object" unless attributes.is_a?(Hash)
+
+      attributes
+    end
+
+    def entry(resource, instance)
+      attributes = attributes_for(instance)
+      tags = attributes["tags_all"] || attributes["tags"] || {}
+      raise Error, "instance tags must be an object" unless tags.is_a?(Hash)
+
+      arn = attributes["arn"]
+      raise Error, "instance ARN must be a string" unless arn.nil? || arn.is_a?(String)
+
       Entry.new(
         address: address(resource, instance["index_key"]),
         module_path: resource["module"],
@@ -43,8 +75,8 @@ module Tether
         type: resource["type"],
         name: resource["name"],
         resource_id: attributes["id"]&.to_s,
-        arn: attributes["arn"],
-        tags: attributes["tags_all"] || attributes["tags"] || {},
+        arn: arn,
+        tags: tags,
         attributes: attributes
       )
     end
