@@ -48,7 +48,7 @@ class RepositoriesController < ApplicationController
   end
 
   def destroy
-    @repository.destroy!
+    SourceDisconnect.new(@repository).call
     redirect_to repositories_path
   end
 

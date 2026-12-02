@@ -17,8 +17,10 @@ RSpec.describe GithubApp do
   it "scopes checkout to the current workspace grant and numeric repository" do
     project = create_tenant.last
     other = create_tenant(slug: "other").last
-    grant = project.create_github_installation!(installation_id: 99, repository_ids: [11])
-    other_grant = other.create_github_installation!(installation_id: 100, repository_ids: [11])
+    grant = project.create_github_installation!(installation_id: 99, repository_ids: [11],
+                                                account_login: "acme", account_type: "User")
+    other_grant = other.create_github_installation!(installation_id: 100, repository_ids: [11],
+                                                    account_login: "other", account_type: "User")
     repo = project.repositories.create!(name: "acme/infra", github: "acme/infra", github_id: 11,
                                         github_grant_id: grant.id)
     app = described_class.new

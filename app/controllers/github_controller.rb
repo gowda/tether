@@ -46,10 +46,12 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
   def attach_installation(project, github, installation_id, token)
     account = github.installation(installation_id).fetch("account")
     repository_ids = github.user_repository_ids(installation_id, token)
-    project.with_lock do
-      project.github_installation&.destroy!
-      project.create_github_installation!(installation_id: installation_id, account_login: account["login"],
-                                          account_type: account["type"], repository_ids: repository_ids)
+    SourceLock.synchronize(project.id) do
+      project.with_lock do
+        project.github_installation&.destroy!
+        project.create_github_installation!(installation_id: installation_id, account_login: account["login"],
+                                            account_type: account["type"], repository_ids: repository_ids)
+      end
     end
   end
 

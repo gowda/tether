@@ -8,7 +8,9 @@ RSpec.describe "Tenancy" do
   let(:owner) { tenant[1] }
 
   it "does not route the jobs dashboard" do
-    expect(get: "http://acme.localhost/jobs").not_to be_routable
+    sign_in_to(tenant[0], tenant[1])
+    get "/jobs"
+    expect(response).to have_http_status(:not_found)
   end
 
   it "serves the workspace finder on the apex host" do

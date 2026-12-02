@@ -17,18 +17,20 @@ class Repository < ApplicationRecord
   # The project's repository for a repository of the GitHub App installation,
   # connected now if it was not, with its code history read in the background.
   def self.connect(project, repo, grant)
-    project.with_lock do
-      unless project.reload.github_installation&.id == grant.id && grant.repository_ids.include?(repo.id)
-        raise Tether::Error, "The GitHub repository grant changed. Connect the repository again."
-      end
+    SourceLock.synchronize(project.id) do
+      project.with_lock do
+        unless project.github_installation&.id == grant.id && grant.repository_ids.include?(repo.id)
+          raise Tether::Error, "The GitHub repository grant changed. Connect the repository again."
+        end
 
-      repository = project.repositories.find_or_initialize_by(github_id: repo.id)
-      changed = repository.github_grant_id != grant.id
-      repository.assign_attributes(name: repository.name || repo.full_name, github: repo.full_name,
-                                   github_grant_id: grant.id, default_branch: repo.default_branch)
-      repository.save!
-      CodeHistoryJob.perform_later(repository) if changed
-      repository
+        repository = project.repositories.find_or_initialize_by(github_id: repo.id)
+        changed = repository.github_grant_id != grant.id
+        repository.assign_attributes(name: repository.name || repo.full_name, github: repo.full_name,
+                                     github_grant_id: grant.id, default_branch: repo.default_branch)
+        repository.save!
+        CodeHistoryJob.perform_later(repository) if changed
+        repository
+      end
     end
   end
 

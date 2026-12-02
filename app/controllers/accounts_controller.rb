@@ -37,7 +37,7 @@ class AccountsController < ApplicationController
   end
 
   def destroy
-    @account.destroy!
+    SourceDisconnect.new(@account).call
     redirect_to accounts_path, notice: "#{@account.name} removed from Tether. Nothing changed in AWS."
   end
 

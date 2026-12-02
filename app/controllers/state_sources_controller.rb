@@ -11,15 +11,7 @@ class StateSourcesController < ApplicationController
 
   # Adding a source for an environment replaces the earlier one.
   def create
-    @source = build_source(params.expect(state_source: %i[environment aws_account_id file bucket object_key]))
-    previous = previous_state(@source)
-    status = save_source ? :ok : :unprocessable_content
-    if status == :ok
-      current = [@source.aws_account.slug, @source.key]
-      project_context.store.replace_state(*previous, []) if previous.all? && previous != current
-      StateSyncJob.perform_later(@repository)
-      @source = new_source
-    end
+    status = SourceLock.synchronize(current_project.id) { replace_source }
     respond_to do |format|
       format.turbo_stream { render :create, status: status }
       format.html { redirect_to repository_state_sources_path(@repository) }
@@ -27,11 +19,13 @@ class StateSourcesController < ApplicationController
   end
 
   def destroy
-    source = @repository.state_sources.find(params.expect(:id))
-    project_context.store.replace_state(source.aws_account.slug, source.key, [])
-    source.destroy!
-    CodeHistoryJob.perform_later(@repository)
-    @source = new_source
+    SourceLock.synchronize(current_project.id) do
+      source = @repository.state_sources.find(params.expect(:id))
+      project_context.store.replace_state(source.aws_account.slug, source.key, [])
+      source.destroy!
+      CodeHistoryJob.perform_later(@repository)
+      @source = new_source
+    end
     respond_to do |format|
       format.turbo_stream { render :destroy, status: :ok }
       format.html { redirect_to repository_state_sources_path(@repository) }
@@ -40,9 +34,22 @@ class StateSourcesController < ApplicationController
 
   private
 
+  def replace_source
+    @source = build_source(params.expect(state_source: %i[environment aws_account_id file bucket object_key]))
+    previous = previous_state(@source)
+    return :unprocessable_content unless save_source
+
+    current = [@source.aws_account.slug, @source.key]
+    project_context.store.replace_state(*previous, []) if previous.all? && previous != current
+    StateSyncJob.perform_later(@repository)
+    @source = new_source
+    :ok
+  end
+
   def save_source
     StateSource.transaction do
       @source.save!
+      @source.file = nil
       StateUpload.new(@source).read! if @source.upload?
     end
     true

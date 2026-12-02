@@ -116,7 +116,8 @@ RSpec.describe "GitHub connection" do
   it "keeps the previous grant if another workspace owns the replacement" do
     previous = install
     other = create_tenant(slug: "other").last
-    other.create_github_installation!(installation_id: 100, repository_ids: [15])
+    other.create_github_installation!(installation_id: 100, repository_ids: [15],
+                                      account_login: "other", account_type: "User")
     state = GithubApp.install_url(project)[/state=(.+)\z/, 1]
     allow(github).to receive(:user_token).with("code-1").and_return("user-token")
     allow(github).to receive(:user_can_see?).with("100", "user-token").and_return(true)

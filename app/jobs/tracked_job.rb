@@ -17,13 +17,28 @@ class TrackedJob < ApplicationJob
   private
 
   def queue_run
-    @sync_run_id = runs.create!.id
+    with_source do
+      @sync_run_id = runs.create!.id
+    end
+    throw :abort unless @sync_run_id
   end
 
   def track(&)
-    queued = runs.where(status: "queued")
-    run = @sync_run_id ? queued.find_by(id: @sync_run_id) : queued.latest_first.first
-    (run || runs.create!).run(&)
+    with_source do
+      queued = runs.where(status: "queued")
+      run = @sync_run_id ? queued.find_by(id: @sync_run_id) : queued.latest_first.first
+      (run || runs.create!).run(&)
+    end
+  end
+
+  def with_source
+    source = arguments.first
+    SourceLock.synchronize(source.project_id) do
+      next unless source.class.exists?(id: source.id, project_id: source.project_id)
+
+      source.reload
+      yield
+    end
   end
 
   def runs
