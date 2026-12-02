@@ -19,7 +19,7 @@ class RequestFlow
   end
 
   def rows
-    @rows ||= load_balancers.flat_map { |balancer| listener_rows(balancer) }
+    @rows ||= load_balancers.flat_map { |balancer| balancer_rows(balancer) }
   end
 
   # ECS services that no target group sends requests to, such as workers.
@@ -57,13 +57,22 @@ class RequestFlow
   private
 
   def load_balancers
-    topology.nodes.select { |node| node.type == "aws_lb" && (node.managed? || listeners(node).any?) }
-            .sort_by { |node| topology.short_name(node).to_s }
+    balancers = topology.nodes.select do |node|
+      node.type == "aws_lb" && (node.managed? || node.mode == "discovered" || listeners(node).any?)
+    end
+    balancers.sort_by { |node| topology.short_name(node).to_s }
   end
 
   def listeners(balancer)
     balancer.children.map(&:node).select { |node| node.type == "aws_lb_listener" }
             .sort_by { |node| -node.attributes["port"].to_i }
+  end
+
+  def balancer_rows(balancer)
+    groups = balancer.children.map(&:node).select { |node| node.type == "aws_lb_target_group" }
+    direct = groups.flat_map { |group| rule_rows(balancer, nil, nil, group) }
+    rows = listener_rows(balancer) + direct
+    rows.empty? ? [Row.new(load_balancer: balancer)] : rows
   end
 
   def listener_rows(balancer)

@@ -11,15 +11,17 @@ class ApplicationsController < ApplicationController
     @items = project_context.items_in(@name)
     @repository = project_context.repository_for(@name)
     @tab = TABS.key?(params[:tab]) ? params[:tab] : "flow"
-    return render(:category) unless @items.any? { |item| item.source == :terraform }
-
     load_flow
+    render :category if @topology.nodes.empty?
   end
 
   private
 
   def load_flow
-    @topology = project_context.topology(@name, current_environment)
+    @topology = project_context.topology(@repository&.name || @name, current_environment)
+    if @topology.nodes.empty?
+      @topology = DiscoveryTopology.new(project_context.store.inventory, @items, tasks: project_context.tasks).build
+    end
     @flow = RequestFlow.new(@topology)
     @summary = ProjectSummary.new(project_context, environment: current_environment).application(@name)
   end

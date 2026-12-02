@@ -34,7 +34,8 @@ RSpec.describe CostJob do
   it "keeps the previous snapshot if a later page fails" do
     old = CostLine.create!(project: account.project, account: account.slug, month: Date.current.beginning_of_month,
                            dimension: "service", key: "EC2", amount: 30, unit: "USD")
-    client.stub_responses(:get_cost_and_usage, [page("S3"), page("managed_by$uploads", token: "tags"), "LimitExceeded"])
+    client.stub_responses(:get_cost_and_usage,
+                          [page("S3"), page("managed_by$uploads", token: "tags"), "AccessDeniedException"])
 
     expect { described_class.perform_now(account, session: session) }.to raise_error(Aws::Errors::ServiceError)
     expect(CostLine.where(project: account.project)).to contain_exactly(old)

@@ -25,13 +25,22 @@ class CostJob < TrackedJob
   end
 
   def collect_dimension(account, client, period, dimension, group)
-    response = client.get_cost_and_usage(time_period: period, granularity: "MONTHLY", metrics: ["UnblendedCost"],
-                                         group_by: [group])
-    response.each_page.flat_map do |page|
-      page.results_by_time.flat_map do |result|
-        month = Date.parse(result.time_period.start)
-        result.groups.map { |entry| line(account, dimension, month, entry) }
-      end
+    params = { time_period: period, granularity: "MONTHLY", metrics: ["UnblendedCost"], group_by: [group] }
+    rows = []
+    loop do
+      page = client.get_cost_and_usage(**params)
+      rows.concat(cost_rows(account, dimension, page))
+      break if page.next_page_token.blank?
+
+      params[:next_page_token] = page.next_page_token
+    end
+    rows
+  end
+
+  def cost_rows(account, dimension, page)
+    page.results_by_time.flat_map do |result|
+      month = Date.parse(result.time_period.start)
+      result.groups.map { |entry| line(account, dimension, month, entry) }
     end
   end
 

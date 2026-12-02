@@ -20,6 +20,7 @@ class TrackedJob < ApplicationJob
 
   def queue_run
     with_source do
+      arguments.first.reload
       @sync_run_id = runs.create!.id
     end
     throw :abort unless @sync_run_id

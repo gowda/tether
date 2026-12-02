@@ -29,9 +29,10 @@ class ProjectSummary
   end
 
   def application(name)
-    App.new(name: name, repository: @project_context.repository_for(name),
+    repository = @project_context.repository_for(name)
+    App.new(name: name, repository: repository,
             tracked: @project_context.items_in(name).size,
-            drifted: drift.fetch(name, 0), signals: signals_for(name),
+            drifted: drift.fetch(repository&.name || name, 0), signals: signals_for(name),
             cost: cost_report.any? ? cost_report.by_category.fetch(name, 0) : nil,
             capabilities: @project.capabilities.select { |c| c.categories.include?(name) }.map(&:name))
   end
@@ -70,7 +71,11 @@ class ProjectSummary
   end
 
   def drift
-    @drift ||= DriftFinding.where(project: @project).group(:repository).count
+    @drift ||= begin
+      scope = DriftFinding.where(project: @project)
+      scope = scope.where(environment: @environment) if @environment
+      scope.group(:repository).count
+    end
   end
 
   def signals_for(name)

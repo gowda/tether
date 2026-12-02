@@ -7,7 +7,7 @@ RSpec.describe TrackedJob do
   self.use_transactional_tests = false
 
   it "enqueues another job while collection is waiting on AWS" do
-    workspace, _, project = create_tenant(slug: "slow-collection")
+    workspace, owner, project = create_tenant(slug: "slow-collection-#{SecureRandom.hex(4)}")
     account = project.aws_accounts.create!(name: "Dev", account_id: "111111111111")
     started = Queue.new
     release = Queue.new
@@ -33,6 +33,8 @@ RSpec.describe TrackedJob do
   ensure
     2.times { release << true } if release
     worker&.join
+    Setting.where(project: project).delete_all if project
     workspace&.destroy!
+    owner&.destroy!
   end
 end
