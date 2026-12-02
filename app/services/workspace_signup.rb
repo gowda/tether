@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Creates a workspace and its owner from the apex host. The owner's email
 # comes from Google sign-in, with its Workspace domain as the sign-in domain.
 # In development the email is typed, and its domain is used instead.

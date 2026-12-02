@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The Uncategorized page: resources filtered by service and grouped by the
 # value of one tag, the largest group first and the untagged last. A part
 # is listed under its owner, not on its own.

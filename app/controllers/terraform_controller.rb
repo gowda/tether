@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Import blocks that bring selected resources under a repository. Tether
 # writes text for a pull request; it never changes AWS.
 class TerraformController < ApplicationController

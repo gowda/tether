@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Connects a repository to one application from the application's page: a
 # dialog lists what the Tether GitHub App can read, and saving links it in
 # place. Without an installation, the dialog offers the install and the

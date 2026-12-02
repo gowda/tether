@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # A person who signs in with Google.
 class User < ApplicationRecord
   has_many :memberships, dependent: :destroy

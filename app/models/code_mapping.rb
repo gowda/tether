@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # A resource block in a repository and the AWS resources it describes in one
 # environment. An empty environment means the repository has no branch per
 # environment, so the block may describe resources in any of them.

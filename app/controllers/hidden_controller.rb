@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Resources AWS creates or manages for you, grouped by why they are hidden.
 class HiddenController < ApplicationController
   def show

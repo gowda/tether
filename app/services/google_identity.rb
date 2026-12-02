@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The person behind a Google sign-in that starts a new workspace. Only a
 # Google Workspace account names a company domain (hd), and that domain
 # becomes the sign-in domain of the workspace.

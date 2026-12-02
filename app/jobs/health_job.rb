@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Reads health hints for an account: alarms in ALARM, ECS services running
 # fewer tasks than they want, and dead-letter queues with messages.
 class HealthJob < TrackedJob

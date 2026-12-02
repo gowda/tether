@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # A job that records its run as a SyncRun, so the page can show progress
 # and the outcome.
 class TrackedJob < ApplicationJob

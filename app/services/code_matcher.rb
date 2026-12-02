@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Matches the resource blocks of one repository and environment to the AWS
 # resources they describe.
 #

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Sign-in on a workspace's subdomain. Google sign-in runs on the apex host
 # and comes back here with a one-minute token.
 class SessionsController < ApplicationController

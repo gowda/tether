@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The log of one background run, on a page of its own so a long log never
 # stretches the table it was started from. A running log grows in place.
 class SyncRunsController < ApplicationController

@@ -1,8 +1,10 @@
+# frozen_string_literal: true
+
 # The read-only role an account needs, written three ways: console steps,
 # Terraform and CloudFormation. The role trusts Tether's own role and
 # requires the account's external ID.
 class RoleSetup
-  MANAGED_POLICY = "arn:aws:iam::aws:policy/ReadOnlyAccess".freeze
+  MANAGED_POLICY = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 
   def initialize(account)
     @account = account

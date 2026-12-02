@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Checks that Tether can read an account: it assumes the role, confirms the
 # account, then tries one read call per feature. Nothing is changed.
 class AccessCheck

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The apex host: where a person finds or creates a workspace, and the one place
 # Google sends sign-ins back to. After sign-in it hands the session to the
 # workspace's subdomain with a token that lives for a minute.

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "open3"
 
 # A refresh-only Terraform plan in a throwaway worktree of a repository

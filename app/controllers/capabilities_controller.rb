@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Business capabilities, each a set of applications and categories.
 class CapabilitiesController < ApplicationController
   def create

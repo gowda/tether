@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Reads, checks and adds to the category rules YAML of a project.
 class CategoryRules
   class Invalid < StandardError; end

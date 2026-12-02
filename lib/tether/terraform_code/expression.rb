@@ -88,14 +88,14 @@ module Tether
       def template(body)
         parts = template_parts(body) or return Value.unknown
         parts.reduce(Value.literal("")) do |value, (kind, text)|
-          value + (kind == :literal ? Value.literal(unescape(text)) : evaluate(text))
+          value + (kind == :literal ? Value.literal(unescape(text.join)) : evaluate(text))
         end
       end
 
-      # The template split into [:literal, text] and [:expression, text]
+      # The template split into [:literal, fragments] and [:expression, text]
       # parts, or nil when it holds a directive or an unclosed interpolation.
       def template_parts(body)
-        parts = [[:literal, +""]]
+        parts = [[:literal, []]]
         index = 0
         index = template_step(body, index, parts) or return while index < body.length
         parts
@@ -107,7 +107,7 @@ module Tether
           index + 3
         elsif body[index, 2] == "${"
           close = Syntax.closing(body, index + 1) or return
-          parts.push([:expression, body[(index + 2)...close]], [:literal, +""])
+          parts.push([:expression, body[(index + 2)...close]], [:literal, []])
           close + 1
         elsif body[index, 2] != "%{"
           parts.last[1] << body[index]

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Monthly cost by application and capability. Cost Explorer splits a bill
 # by the managed_by tag; each tag value maps to the application it names.
 class CostReport

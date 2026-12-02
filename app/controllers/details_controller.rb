@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # One resource: what it is, the code that made it and every commit since,
 # its tags and the resources on either side of it.
 class DetailsController < ApplicationController

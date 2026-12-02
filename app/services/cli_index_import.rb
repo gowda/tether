@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "sqlite3"
 
 # Copies an index the command-line tool wrote (tether.db) into a project,

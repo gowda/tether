@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Google sign-in runs on the apex host only. The client ID and secret come
 # from the environment (Secrets Manager when hosted).
 Rails.application.config.middleware.use OmniAuth::Builder do

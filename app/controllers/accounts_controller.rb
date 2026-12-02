@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # AWS accounts of the current project, and onboarding: the role to create,
 # the access check, discovery.
 class AccountsController < ApplicationController

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # What the AWS bill pays for, by business capability.
 class CostController < ApplicationController
   def show

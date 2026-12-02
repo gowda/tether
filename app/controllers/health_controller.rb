@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Reads health hints: alarms in ALARM, services short of their desired
 # tasks, messages waiting in dead-letter queues.
 class HealthController < ApplicationController

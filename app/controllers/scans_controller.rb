@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Runs every collector of the project: discovery and state for each
 # account, then code history for each repository. Each run is recorded as
 # queued first, so every status on the page shows it at once; the page

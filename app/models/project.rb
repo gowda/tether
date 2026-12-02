@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # A workspace's project: one or more AWS accounts and the Terraform
 # repositories that manage them. Everything Tether indexes belongs to one.
 class Project < ApplicationRecord

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Decides whether a Google account may sign in to a workspace: the email is
 # verified, its Workspace domain is one of the workspace's SSO domains, and
 # the person has an active membership.

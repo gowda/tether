@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "open3"
 
 # Keeps a clone of a repository with every environment branch, for the

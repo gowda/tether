@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Reads the last three months of cost for an account from Cost Explorer, by
 # service and by the managed_by tag.
 class CostJob < TrackedJob

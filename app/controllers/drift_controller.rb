@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Resources whose live state differs from their code, from the last
 # refresh-only plan of each repository.
 class DriftController < ApplicationController

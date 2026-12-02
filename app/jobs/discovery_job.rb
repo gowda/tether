@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Lists every resource of an account, and its running ECS tasks, through
 # the account's read-only role.
 class DiscoveryJob < TrackedJob

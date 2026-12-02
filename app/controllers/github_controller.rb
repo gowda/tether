@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # GitHub's side of the Tether GitHub App. Setup: GitHub sends the browser
 # back to the one address registered with the app, on the apex host, after
 # an install. Webhooks: GitHub reports installs removed or suspended.

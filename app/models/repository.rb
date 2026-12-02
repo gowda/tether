@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # A Terraform repository: where its code lives and which branch each
 # environment deploys from.
 class Repository < ApplicationRecord

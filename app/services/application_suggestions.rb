@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Applications Tether suggests for Uncategorized resources, from AWS alone:
 # a load balancer and everything behind it, then managed_by and application
 # tags, then names that share a prefix. Each resource lands in at most one

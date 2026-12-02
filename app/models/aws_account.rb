@@ -1,9 +1,11 @@
+# frozen_string_literal: true
+
 require "securerandom"
 
 # An AWS account that Tether reads through a read-only role. The role trusts
 # Tether's own role and requires the external ID.
 class AwsAccount < ApplicationRecord
-  ROLE_NAME = "TetherReadOnly".freeze
+  ROLE_NAME = "TetherReadOnly"
 
   belongs_to :project
   has_many :state_sources, dependent: :destroy

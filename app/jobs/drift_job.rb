@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Runs a refresh-only plan of one repository and environment through the
 # account's read-only role, and records what changed outside Terraform.
 # The plan takes no lock and changes nothing.

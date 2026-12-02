@@ -1,7 +1,9 @@
+# frozen_string_literal: true
+
 # Everything Tether knows, assembled for one request or one job: the
 # configuration of the library, the index and the catalog.
 class ProjectContext
-  CATEGORIES_KEY = "categories_yml".freeze
+  CATEGORIES_KEY = "categories_yml"
 
   attr_reader :project
 

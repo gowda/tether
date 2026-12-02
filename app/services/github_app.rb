@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "net/http"
 require "openssl"
 
@@ -6,7 +8,7 @@ require "openssl"
 # (Secrets Manager when hosted); each installation token expires within an
 # hour. Nothing is stored but the installation ID.
 class GithubApp
-  API = "https://api.github.com".freeze
+  API = "https://api.github.com"
   STATE_PURPOSE = :github_install
 
   Repo = Struct.new(:id, :full_name, :default_branch, :private, keyword_init: true)

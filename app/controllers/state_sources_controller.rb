@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The Terraform state of a repository, one source per environment. Optional:
 # it confirms the blocks that the code alone could not pin to one resource.
 class StateSourcesController < ApplicationController

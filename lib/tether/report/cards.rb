@@ -92,15 +92,14 @@ module Tether
         return listener_children(topology, node, path) if node.type == "aws_lb_listener"
 
         chips, refs, leaves, branches = split_children(node)
-        html = +""
-        html << ref_links(topology, refs) << tasks_html(topology, node)
-        branches.each { |edge| html << card(topology, edge.node, edge.label, path) }
+        sections = [ref_links(topology, refs), tasks_html(topology, node)]
+        sections.concat(branches.map { |edge| card(topology, edge.node, edge.label, path) })
         if leaves.any?
-          html << %(<div class="row">#{leaves.map do |e|
-            card(topology, e.node, e.label, path)
-          end.join}</div>)
+          cards = leaves.map { |edge| card(topology, edge.node, edge.label, path) }
+          sections << %(<div class="row">#{cards.join}</div>)
         end
-        html << chip_groups(topology, chips)
+        sections << chip_groups(topology, chips)
+        sections.join
       end
 
       def split_children(node)

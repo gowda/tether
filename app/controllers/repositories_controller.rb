@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Terraform repositories of the current project: picked from the Tether
 # GitHub App installation, or, in development, a local checkout.
 class RepositoriesController < ApplicationController

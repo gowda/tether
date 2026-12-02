@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module ApplicationHelper
   def money(amount, unit = "USD")
     return "—" if amount.nil?

@@ -1,8 +1,10 @@
+# frozen_string_literal: true
+
 # AWS clients for one account, through its read-only role. The base
 # credentials come from the default chain: the ECS task role when hosted,
 # the developer's SSO session locally. Nothing is stored.
 class AwsSession
-  SESSION_NAME = "tether".freeze
+  SESSION_NAME = "tether"
 
   def initialize(account)
     @account = account

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Assumes an account's role and tries each read Tether needs.
 class AccessCheckJob < TrackedJob
   def perform(account)

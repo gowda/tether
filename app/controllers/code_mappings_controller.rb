@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Confirms which resource an ambiguous block describes, in place.
 class CodeMappingsController < ApplicationController
   def update

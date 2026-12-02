@@ -55,10 +55,10 @@ module Tether
         from = node.parents.map { |edge| link_item(topology, edge.node, edge.label) }
         to = node.children.map { |edge| link_item(topology, edge.node, edge.label) }
         to.concat(node.routes.map { |rule| link_item(topology, rule, "route") })
-        html = +""
-        html << %(<h3>Reached from</h3><ul class="links">#{from.join}</ul>) if from.any?
-        html << %(<h3>Leads to</h3><ul class="links">#{to.join}</ul>) if to.any?
-        html
+        sections = []
+        sections << %(<h3>Reached from</h3><ul class="links">#{from.join}</ul>) if from.any?
+        sections << %(<h3>Leads to</h3><ul class="links">#{to.join}</ul>) if to.any?
+        sections.join
       end
 
       def link_item(topology, node, label)

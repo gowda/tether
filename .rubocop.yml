@@ -20,16 +20,6 @@ Style/StringLiterals:
 Style/Documentation:
   Enabled: false
 
-Style/FrozenStringLiteralComment:
-  Exclude:
-    - "app/**/*"
-    - "config/**/*"
-    - "db/**/*"
-    - "spec/**/*"
-    - "Gemfile"
-    - "Rakefile"
-    - "config.ru"
-
 Metrics/BlockLength:
   Exclude:
     - "spec/**/*"

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # A workspace of Tether, reached at its own subdomain: <slug>.<Tether host>.
 # It owns projects; people join it through memberships, and sign in with a
 # Google Workspace account from one of its SSO domains.

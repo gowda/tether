@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The files that bring discovered resources into a repository: import
 # blocks, and the command that has Terraform write the resource blocks.
 class ImportFiles

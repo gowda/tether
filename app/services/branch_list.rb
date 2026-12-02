@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Parses "environment = branch" lines, as the repository form takes them.
 module BranchList
   module_function

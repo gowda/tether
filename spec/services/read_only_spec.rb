@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "rails_helper"
 
 # Tether never changes AWS. Every call on an AWS client in the app and the

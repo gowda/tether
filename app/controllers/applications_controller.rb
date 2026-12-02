@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # One application: a repository drawn as its request flow, or a category
 # listed by service.
 class ApplicationsController < ApplicationController

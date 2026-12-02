@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The category rules of the project, kept in Tether: they say which
 # application a resource without Terraform state belongs to.
 class CategoriesController < ApplicationController

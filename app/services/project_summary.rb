@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Counts for the overview and the application header: what each
 # application tracks, what needs attention, and the services in use.
 class ProjectSummary

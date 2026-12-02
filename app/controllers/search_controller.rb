@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Finds resources by name, ARN or tag value.
 class SearchController < ApplicationController
   LIMIT = 200

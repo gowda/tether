@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # AWS Architecture Icons for resources and flow nodes, and small inline
 # SVG icons.
 module IconsHelper

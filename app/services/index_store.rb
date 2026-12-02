@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The resource index in PostgreSQL. It answers the same calls as the
 # command-line tool's SQLite store (lib/tether/store.rb), so the collectors,
 # the catalog and the topology work unchanged.

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # One run of a background job: what it read, what it wrote, how it ended.
 class SyncRun < ApplicationRecord
   belongs_to :project

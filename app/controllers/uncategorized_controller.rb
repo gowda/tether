@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Resources no repository tracks and no category claims, grouped by a tag,
 # with the categories their tags suggest.
 class UncategorizedController < ApplicationController

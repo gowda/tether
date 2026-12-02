@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The Tether GitHub App installed for a project: which GitHub account it is
 # on. Tether stores only this ID and asks GitHub for short-lived tokens.
 class GithubInstallation < ApplicationRecord

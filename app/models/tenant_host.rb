@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Maps hosts to workspaces. The apex host (TETHER_HOST) serves sign-in; each
 # workspace has <slug>.<TETHER_HOST>, as Sentry gives <org>.sentry.io.
 module TenantHost

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Reads the code of a repository: which AWS resources its blocks describe,
 # then where each block in state is, and every commit that touched it, on
 # each environment branch.

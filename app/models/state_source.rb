@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "securerandom"
 
 # Where the Terraform state of a repository in one environment comes from:

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # A workspace with an owner, a project and one account, and a way to sign
 # in to its subdomain.
 module TenantHelpers

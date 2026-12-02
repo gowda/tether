@@ -50,7 +50,7 @@ module Tether
 
       def open_line(code, number)
         if @argument
-          @argument[:raw] << "\n" << code
+          @argument[:raw] = "#{@argument[:raw]}\n#{code}"
         elsif @depth.zero? && (header = code.match(HEADER))
           labels = header[2].scan(/"([^"]*)"/).flatten
           @block = { kind: header[1], labels: labels, first_line: number, arguments: {} }
@@ -73,7 +73,7 @@ module Tether
 
       def start_argument(code)
         match = code.match(ARGUMENT) or return
-        { key: match[1], raw: match[2].dup }
+        { key: match[1], raw: match[2] }
       end
 
       def finish(block, last_line)

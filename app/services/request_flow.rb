@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The request path of one repository and environment, as rows of hops:
 # load balancer, listener, rule, target group, service and its running
 # tasks. A hop repeats on each row it leads to; the view shows it once.

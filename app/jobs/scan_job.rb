@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # A full scan of a project: discovery for each account, then the state and
 # code of each repository. A failed step is recorded on its run and
 # the scan goes on.
