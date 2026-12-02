@@ -90,15 +90,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000021) do
     t.index ["project_id"], name: "index_cost_lines_on_project_id"
   end
 
-  create_table "customers", force: :cascade do |t|
-    t.string "name", null: false
-    t.string "slug", null: false
-    t.string "sso_domains", default: [], null: false, array: true
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["slug"], name: "index_customers_on_slug", unique: true
-  end
-
   create_table "drift_findings", force: :cascade do |t|
     t.bigint "project_id", null: false
     t.string "repository", null: false
@@ -152,25 +143,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000021) do
   end
 
   create_table "memberships", force: :cascade do |t|
-    t.bigint "customer_id", null: false
+    t.bigint "workspace_id", null: false
     t.bigint "user_id", null: false
     t.string "role", default: "member", null: false
     t.string "status", default: "active", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["customer_id", "user_id"], name: "index_memberships_on_customer_id_and_user_id", unique: true
-    t.index ["customer_id"], name: "index_memberships_on_customer_id"
     t.index ["user_id"], name: "index_memberships_on_user_id"
+    t.index ["workspace_id", "user_id"], name: "index_memberships_on_workspace_id_and_user_id", unique: true
+    t.index ["workspace_id"], name: "index_memberships_on_workspace_id"
   end
 
   create_table "projects", force: :cascade do |t|
-    t.bigint "customer_id", null: false
+    t.bigint "workspace_id", null: false
     t.string "name", null: false
     t.string "slug", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["customer_id", "slug"], name: "index_projects_on_customer_id_and_slug", unique: true
-    t.index ["customer_id"], name: "index_projects_on_customer_id"
+    t.index ["workspace_id", "slug"], name: "index_projects_on_workspace_id_and_slug", unique: true
+    t.index ["workspace_id"], name: "index_projects_on_workspace_id"
   end
 
   create_table "repositories", force: :cascade do |t|
@@ -292,6 +283,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000021) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  create_table "workspaces", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "slug", null: false
+    t.string "sso_domains", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_workspaces_on_slug", unique: true
+  end
+
   add_foreign_key "application_repositories", "projects"
   add_foreign_key "application_repositories", "repositories"
   add_foreign_key "aws_accounts", "projects"
@@ -303,9 +303,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000021) do
   add_foreign_key "github_installations", "projects"
   add_foreign_key "health_signals", "projects"
   add_foreign_key "inventory_items", "projects"
-  add_foreign_key "memberships", "customers"
   add_foreign_key "memberships", "users"
-  add_foreign_key "projects", "customers"
+  add_foreign_key "memberships", "workspaces"
+  add_foreign_key "projects", "workspaces"
   add_foreign_key "repositories", "projects"
   add_foreign_key "resource_blocks", "projects"
   add_foreign_key "resource_commits", "projects"

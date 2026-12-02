@@ -1,13 +1,13 @@
 require "rails_helper"
 
 RSpec.describe WorkspaceSignup do
-  it "creates the customer with the owner's email domain and an owner membership" do
+  it "creates the workspace with the owner's email domain and an owner membership" do
     signup = described_class.new(name: "Shop Online", email: " Owner@Shop.Example ")
 
     expect(signup.save).to be(true)
-    customer = signup.customer
-    expect(customer).to have_attributes(slug: "shop", sso_domains: ["shop.example"])
-    membership = customer.memberships.sole
+    workspace = signup.workspace
+    expect(workspace).to have_attributes(slug: "shop", sso_domains: ["shop.example"])
+    membership = workspace.memberships.sole
     expect(membership).to have_attributes(role: "owner", status: "active")
     expect(membership.user.email).to eq("owner@shop.example")
   end
@@ -16,14 +16,14 @@ RSpec.describe WorkspaceSignup do
     signup = described_class.new(name: "Acme Retail", email: "owner@shop.co.example")
 
     expect(signup.save).to be(true)
-    expect(signup.customer.slug).to eq("shop")
+    expect(signup.workspace.slug).to eq("shop")
   end
 
   it "uses the slug given instead of the email" do
     signup = described_class.new(name: "Shop Inc", slug: "Shop", email: "owner@shop.example")
 
     expect(signup.save).to be(true)
-    expect(signup.customer.slug).to eq("shop")
+    expect(signup.workspace.slug).to eq("shop")
   end
 
   it "reuses a user who already exists" do
@@ -31,7 +31,7 @@ RSpec.describe WorkspaceSignup do
     signup = described_class.new(name: "Shop", email: "owner@shop.example")
 
     expect(signup.save).to be(true)
-    expect(signup.customer.memberships.sole.user).to eq(user)
+    expect(signup.workspace.memberships.sole.user).to eq(user)
   end
 
   it "refuses an invalid email" do
@@ -39,11 +39,11 @@ RSpec.describe WorkspaceSignup do
 
     expect(signup.save).to be(false)
     expect(signup.errors[:email]).not_to be_empty
-    expect(Customer.count).to eq(0)
+    expect(Workspace.count).to eq(0)
   end
 
   it "refuses a slug that is taken and creates nothing" do
-    Customer.create!(name: "Shop", slug: "shop")
+    Workspace.create!(name: "Shop", slug: "shop")
     signup = described_class.new(name: "Shop", email: "owner@shop.example")
 
     expect(signup.save).to be(false)
@@ -55,7 +55,7 @@ RSpec.describe WorkspaceSignup do
     signup = described_class.new(name: "Shop", email: "owner@mail.shop.example", domain: "shop.example")
 
     expect(signup.save).to be(true)
-    expect(signup.customer).to have_attributes(slug: "shop", sso_domains: ["shop.example"])
+    expect(signup.workspace).to have_attributes(slug: "shop", sso_domains: ["shop.example"])
     expect(signup.owner.email).to eq("owner@mail.shop.example")
   end
 end

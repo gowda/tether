@@ -1,17 +1,17 @@
-# A customer with an owner, a project and one account, and a way to sign
+# A workspace with an owner, a project and one account, and a way to sign
 # in to its subdomain.
 module TenantHelpers
   def create_tenant(slug: "acme")
-    customer = Customer.create!(name: slug.titleize, slug: slug, sso_domains: ["#{slug}.example"])
+    workspace = Workspace.create!(name: slug.titleize, slug: slug, sso_domains: ["#{slug}.example"])
     owner = User.create!(email: "owner@#{slug}.example")
-    customer.memberships.create!(user: owner, role: "owner")
-    project = customer.projects.create!(name: "Default")
-    [customer, owner, project]
+    workspace.memberships.create!(user: owner, role: "owner")
+    project = workspace.projects.create!(name: "Default")
+    [workspace, owner, project]
   end
 
-  def sign_in_to(customer, user)
-    host! "#{customer.slug}.localhost"
-    get claim_session_path(token: SignIn.token_for(user, customer))
+  def sign_in_to(workspace, user)
+    host! "#{workspace.slug}.localhost"
+    get claim_session_path(token: SignIn.token_for(user, workspace))
   end
 
   # Loads the shop fixtures: a state file, a discovery and a category rule.

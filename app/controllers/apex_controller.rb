@@ -1,6 +1,6 @@
 # The apex host: where a person finds or creates a workspace, and the one place
 # Google sends sign-ins back to. After sign-in it hands the session to the
-# customer's subdomain with a token that lives for a minute.
+# workspace's subdomain with a token that lives for a minute.
 class ApexController < ActionController::Base # rubocop:disable Rails/ApplicationController
   layout "plain"
   before_action :require_apex
@@ -30,9 +30,9 @@ class ApexController < ActionController::Base # rubocop:disable Rails/Applicatio
 
   def find
     slug = params[:slug].to_s.strip.downcase
-    customer = Customer.find_by(slug: slug)
-    if customer
-      redirect_to customer.url, allow_other_host: true
+    workspace = Workspace.find_by(slug: slug)
+    if workspace
+      redirect_to workspace.url, allow_other_host: true
     else
       flash.now[:alert] = "No workspace named #{slug}."
       render :show, status: :not_found
@@ -40,9 +40,9 @@ class ApexController < ActionController::Base # rubocop:disable Rails/Applicatio
   end
 
   def login
-    @customer = Customer.find_by!(slug: params.expect(:tenant).to_s)
+    @workspace = Workspace.find_by!(slug: params.expect(:tenant).to_s)
     session.delete("signup_name")
-    session[:tenant] = @customer.slug
+    session[:tenant] = @workspace.slug
   end
 
   def callback
@@ -50,11 +50,11 @@ class ApexController < ActionController::Base # rubocop:disable Rails/Applicatio
     signup_name = session.delete("signup_name")
     return start_signup(auth, signup_name) if signup_name.present?
 
-    customer = Customer.find_by(slug: session.delete(:tenant))
-    result = SignIn.new(customer, auth).call
+    workspace = Workspace.find_by(slug: session.delete(:tenant))
+    result = SignIn.new(workspace, auth).call
     return redirect_to(apex_failure_path(reason: result.reason)) unless result.ok
 
-    redirect_to claim_url(customer, result.user), allow_other_host: true
+    redirect_to claim_url(workspace, result.user), allow_other_host: true
   end
 
   def failure
@@ -76,7 +76,7 @@ class ApexController < ActionController::Base # rubocop:disable Rails/Applicatio
     @signup = WorkspaceSignup.new(params.expect(workspace_signup: %i[name slug email]))
     return render(:new_workspace, status: :unprocessable_content) unless @signup.save
 
-    redirect_to @signup.customer.url("/session/new"), allow_other_host: true
+    redirect_to @signup.workspace.url("/session/new"), allow_other_host: true
   end
 
   def create_verified_workspace
@@ -86,11 +86,11 @@ class ApexController < ActionController::Base # rubocop:disable Rails/Applicatio
     return render(:workspace_address, status: :unprocessable_content) unless @signup.save
 
     session.delete(:signup)
-    redirect_to claim_url(@signup.customer, @signup.owner), allow_other_host: true
+    redirect_to claim_url(@signup.workspace, @signup.owner), allow_other_host: true
   end
 
-  def claim_url(customer, user)
-    customer.url("/session/claim?token=#{CGI.escape(SignIn.token_for(user, customer))}")
+  def claim_url(workspace, user)
+    workspace.url("/session/claim?token=#{CGI.escape(SignIn.token_for(user, workspace))}")
   end
 
   def require_apex

@@ -4,19 +4,19 @@ class ApplicationController < ActionController::Base
   before_action :resolve_tenant
   before_action :require_member
 
-  helper_method :current_customer, :current_user, :current_project, :current_environment, :environments,
+  helper_method :current_workspace, :current_user, :current_project, :current_environment, :environments,
                 :project_context
 
   private
 
-  attr_reader :current_customer
+  attr_reader :current_workspace
 
   def resolve_tenant
     slug = TenantHost.slug(request.host)
     return redirect_to(apex_root_url, allow_other_host: true) if slug.nil?
 
-    @current_customer = Customer.find_by(slug: slug)
-    render("tenants/unknown", status: :not_found, layout: "plain") unless @current_customer
+    @current_workspace = Workspace.find_by(slug: slug)
+    render("tenants/unknown", status: :not_found, layout: "plain") unless @current_workspace
   end
 
   def apex_root_url
@@ -27,7 +27,7 @@ class ApplicationController < ActionController::Base
     return @current_user if defined?(@current_user)
 
     user = User.find_by(id: session[:user_id])
-    @current_user = user if user && current_customer&.memberships&.exists?(user: user, status: "active")
+    @current_user = user if user && current_workspace&.memberships&.exists?(user: user, status: "active")
   end
 
   def require_member
@@ -35,9 +35,9 @@ class ApplicationController < ActionController::Base
   end
 
   def current_project
-    @current_project ||= current_customer.projects.find_by(id: session[:project_id]) ||
-                         current_customer.projects.order(:created_at).first ||
-                         current_customer.projects.create!(name: "Default")
+    @current_project ||= current_workspace.projects.find_by(id: session[:project_id]) ||
+                         current_workspace.projects.order(:created_at).first ||
+                         current_workspace.projects.create!(name: "Default")
   end
 
   # Environments come from Terraform state and repository branches.

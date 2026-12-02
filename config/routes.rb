@@ -15,7 +15,7 @@ Rails.application.routes.draw do
   end
   post "github/webhooks", to: "github#webhook", as: :github_webhooks
 
-  # A customer's subdomain.
+  # A workspace's subdomain.
   resource :session, only: %i[new destroy] do
     get :claim
     post :dev

@@ -38,7 +38,7 @@ class ApplicationSuggestions
   end
 
   # Adds the rule of a suggestion to the project's categories, under the
-  # name the customer chose.
+  # name the workspace chose.
   def self.accept(rules, suggestion, name)
     if suggestion.rule[:tag]
       rules.add_tag(name, *suggestion.rule[:tag])

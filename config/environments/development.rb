@@ -1,7 +1,7 @@
 require "active_support/core_ext/integer/time"
 
 Rails.application.configure do
-  # Customer subdomains: acme.localhost:3000.
+  # Workspace subdomains: acme.localhost:3000.
   config.hosts << ".localhost"
   # Settings specified here will take precedence over those in config/application.rb.
 

@@ -1,16 +1,16 @@
-# Sign-in on a customer's subdomain. Google sign-in runs on the apex host
+# Sign-in on a workspace's subdomain. Google sign-in runs on the apex host
 # and comes back here with a one-minute token.
 class SessionsController < ApplicationController
   skip_before_action :require_member
   layout "plain"
 
   def new
-    @login_url = TenantHost.url(nil, "/login?tenant=#{current_customer.slug}")
+    @login_url = TenantHost.url(nil, "/login?tenant=#{current_workspace.slug}")
     @dev_sign_in = self.class.dev_sign_in?
   end
 
   def claim
-    user = SignIn.redeem(params[:token], current_customer)
+    user = SignIn.redeem(params[:token], current_workspace)
     return redirect_to(new_session_path, alert: "That sign-in link has expired. Try again.") unless user
 
     reset_session
@@ -22,7 +22,7 @@ class SessionsController < ApplicationController
   def dev
     return head(:not_found) unless self.class.dev_sign_in?
 
-    owner = current_customer.memberships.where(status: "active").order(:created_at).first&.user
+    owner = current_workspace.memberships.where(status: "active").order(:created_at).first&.user
     return redirect_to(new_session_path, alert: "This workspace has no members.") unless owner
 
     reset_session

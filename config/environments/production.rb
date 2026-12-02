@@ -74,7 +74,7 @@ Rails.application.configure do
   config.active_record.attributes_for_inspect = [:id]
 
   # Enable DNS rebinding protection and other `Host` header attacks.
-  # The apex host and every customer subdomain of it.
+  # The apex host and every workspace subdomain of it.
   tether_host = ENV.fetch("TETHER_HOST")
   config.hosts = [tether_host, /\A[a-z0-9-]+\.#{Regexp.escape(tether_host)}\z/]
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }

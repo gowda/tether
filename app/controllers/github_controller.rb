@@ -21,7 +21,7 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
     project.github_installation&.destroy!
     project.create_github_installation!(installation_id: installation_id, account_login: account["login"],
                                         account_type: account["type"])
-    redirect_to project.customer.url(return_to), allow_other_host: true
+    redirect_to project.workspace.url(return_to), allow_other_host: true
   end
 
   def webhook

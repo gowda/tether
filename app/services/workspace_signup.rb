@@ -1,4 +1,4 @@
-# Creates a customer and its owner from the apex host. The owner's email
+# Creates a workspace and its owner from the apex host. The owner's email
 # comes from Google sign-in, with its Workspace domain as the sign-in domain.
 # In development the email is typed, and its domain is used instead.
 class WorkspaceSignup
@@ -16,7 +16,7 @@ class WorkspaceSignup
     errors.add(:email, "is not an email address") if email.present? && !owner_email.match?(URI::MailTo::EMAIL_REGEXP)
   end
 
-  attr_reader :customer, :owner
+  attr_reader :workspace, :owner
 
   # The slug is what people see as the workspace's address.
   def self.human_attribute_name(attribute, options = {})
@@ -27,14 +27,14 @@ class WorkspaceSignup
     return false unless valid?
 
     ActiveRecord::Base.transaction do
-      @customer = Customer.create!(name: name.strip, slug: chosen_slug, sso_domains: [sign_in_domain])
+      @workspace = Workspace.create!(name: name.strip, slug: chosen_slug, sso_domains: [sign_in_domain])
       @owner = User.find_or_create_by!(email: owner_email)
-      @customer.memberships.create!(user: @owner, role: "owner")
+      @workspace.memberships.create!(user: @owner, role: "owner")
     end
     true
   rescue ActiveRecord::RecordInvalid => e
     e.record.errors.each do |error|
-      attribute = e.record.is_a?(Customer) && error.attribute == :slug ? :slug : :base
+      attribute = e.record.is_a?(Workspace) && error.attribute == :slug ? :slug : :base
       errors.add(attribute, attribute == :slug ? error.message : error.full_message)
     end
     false

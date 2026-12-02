@@ -258,7 +258,7 @@ RSpec.describe "Pages" do
     expect(response.body).to include(*suggestion.items.map { |item| ERB::Util.html_escape(item.name) })
   end
 
-  it "accepts one suggested application under the name the customer chose" do
+  it "accepts one suggested application under the name the workspace chose" do
     suggestion = ApplicationSuggestions.new(ProjectContext.new(project)).list.first
     post accept_categories_path, params: { suggestion: suggestion.id, category: "Payments" }
     expect(YAML.safe_load(project.setting(ProjectContext::CATEGORIES_KEY))["categories"]).to have_key("Payments")

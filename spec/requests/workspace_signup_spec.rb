@@ -46,9 +46,9 @@ RSpec.describe "Workspace sign-up" do
       sign_up_with_google("Shop Online", google_auth)
       post apex_workspaces_path, params: { workspace_signup: { slug: "shop-online" } }
 
-      customer = Customer.find_by!(slug: "shop-online")
-      expect(customer).to have_attributes(name: "Shop Online", sso_domains: ["shop.example"])
-      expect(customer.active_member("owner@shop.example").role).to eq("owner")
+      workspace = Workspace.find_by!(slug: "shop-online")
+      expect(workspace).to have_attributes(name: "Shop Online", sso_domains: ["shop.example"])
+      expect(workspace.active_member("owner@shop.example").role).to eq("owner")
       expect(response.location).to start_with("http://shop-online.localhost/session/claim?token=")
     end
 
@@ -57,17 +57,17 @@ RSpec.describe "Workspace sign-up" do
 
       refusal = GoogleIdentity.new(google_auth(hosted_domain: nil)).refusal
       expect(response).to redirect_to(apex_failure_path(reason: refusal))
-      expect(Customer.count).to eq(0)
+      expect(Workspace.count).to eq(0)
     end
 
     it "keeps the existing workspace when the address is taken" do
-      customer, = create_tenant(slug: "shop")
+      workspace, = create_tenant(slug: "shop")
       sign_up_with_google("Shop", google_auth)
       post apex_workspaces_path, params: { workspace_signup: { slug: "shop" } }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("Address has already been taken")
-      expect(customer.memberships.count).to eq(1)
+      expect(workspace.memberships.count).to eq(1)
     end
 
     it "sends a visitor without a Google sign-in back to the start" do
@@ -88,11 +88,11 @@ RSpec.describe "Workspace sign-up" do
       post apex_workspaces_path, params: { workspace_signup: { name: "Shop", email: "owner@shop.example" } }
 
       expect(response).to redirect_to("http://shop.localhost/session/new")
-      expect(Customer.find_by!(slug: "shop").active_member("owner@shop.example")).to be_present
+      expect(Workspace.find_by!(slug: "shop").active_member("owner@shop.example")).to be_present
     end
   end
 
-  it "is not served on a customer subdomain" do
+  it "is not served on a workspace subdomain" do
     create_tenant
     host! "acme.localhost"
     get "/workspaces/new"

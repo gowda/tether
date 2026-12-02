@@ -1,7 +1,7 @@
-# A customer of Tether, reached at its own subdomain: <slug>.<Tether host>.
+# A workspace of Tether, reached at its own subdomain: <slug>.<Tether host>.
 # It owns projects; people join it through memberships, and sign in with a
 # Google Workspace account from one of its SSO domains.
-class Customer < ApplicationRecord
+class Workspace < ApplicationRecord
   RESERVED_SLUGS = %w[www app auth api admin login static assets status mail].freeze
 
   has_many :projects, dependent: :destroy
@@ -15,7 +15,7 @@ class Customer < ApplicationRecord
                    format: { with: /\A[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?\z/,
                              message: "must be 1 to 40 lowercase letters, digits or -, and not start or end with -" },
                    exclusion: { in: RESERVED_SLUGS,
-                                message: ->(_customer, data) { "must not be #{data[:value]}, which Tether reserves" } }
+                                message: ->(_workspace, data) { "must not be #{data[:value]}, which Tether reserves" } }
 
   before_validation { self.slug ||= name.to_s.parameterize }
 

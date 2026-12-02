@@ -1,7 +1,7 @@
 # A person who signs in with Google.
 class User < ApplicationRecord
   has_many :memberships, dependent: :destroy
-  has_many :customers, through: :memberships
+  has_many :workspaces, through: :memberships
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   validates :email, presence: true, uniqueness: true
@@ -11,6 +11,6 @@ class User < ApplicationRecord
   end
 
   def projects
-    Project.where(customer_id: active_memberships.select(:customer_id)).order(:name)
+    Project.where(workspace_id: active_memberships.select(:workspace_id)).order(:name)
   end
 end

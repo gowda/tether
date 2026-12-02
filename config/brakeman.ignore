@@ -3,48 +3,48 @@
     {
       "warning_type": "Redirect",
       "warning_code": 18,
-      "fingerprint": "aca5728775fe947f1920fff2d25f558eccd4cb6438d4a5d241575c09d923c8c1",
+      "fingerprint": "2002440cde18a03e7243357df8e0d118abcd0625b9cc9a601416f757a9c3aa22",
       "check_name": "Redirect",
       "message": "Possible unprotected redirect",
       "file": "app/controllers/apex_controller.rb",
       "line": 32,
       "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
-      "code": "redirect_to(Customer.find_by(:slug => session.delete(:tenant)).url(\"/session/claim?token=#{CGI.escape(SignIn.token_for(SignIn.new(Customer.find_by(:slug => session.delete(:tenant)), request.env[\"omniauth.auth\"]).call.user, Customer.find_by(:slug => session.delete(:tenant))))}\"), :allow_other_host => true)",
+      "code": "redirect_to(Workspace.find_by(:slug => session.delete(:tenant)).url(\"/session/claim?token=#{CGI.escape(SignIn.token_for(SignIn.new(Workspace.find_by(:slug => session.delete(:tenant)), request.env[\"omniauth.auth\"]).call.user, Workspace.find_by(:slug => session.delete(:tenant))))}\"), :allow_other_host => true)",
       "render_path": null,
       "location": {
         "type": "method",
         "class": "ApexController",
         "method": "callback"
       },
-      "user_input": "Customer.find_by(:slug => session.delete(:tenant)).url(\"/session/claim?token=#{CGI.escape(SignIn.token_for(SignIn.new(Customer.find_by(:slug => session.delete(:tenant)), request.env[\"omniauth.auth\"]).call.user, Customer.find_by(:slug => session.delete(:tenant))))}\")",
+      "user_input": "Workspace.find_by(:slug => session.delete(:tenant)).url(\"/session/claim?token=#{CGI.escape(SignIn.token_for(SignIn.new(Workspace.find_by(:slug => session.delete(:tenant)), request.env[\"omniauth.auth\"]).call.user, Workspace.find_by(:slug => session.delete(:tenant))))}\")",
       "confidence": "Weak",
       "cwe_id": [
         601
       ],
-      "note": "Redirects to a customer subdomain built from a Customer record, never to a host taken from the request."
+      "note": "Redirects to a workspace subdomain built from a Workspace record, never to a host taken from the request."
     },
     {
       "warning_type": "Redirect",
       "warning_code": 18,
-      "fingerprint": "f6f49b79cd0cbf3c1aef0a7ec5c6b6469e9a302a7d5d67366f081a4f92ba0f71",
+      "fingerprint": "23e33e8a4cdd33b902a079571c5dd83636c629a52115d3a958311b7b10efef4d",
       "check_name": "Redirect",
       "message": "Possible unprotected redirect",
       "file": "app/controllers/apex_controller.rb",
-      "line": 14,
+      "line": 35,
       "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
-      "code": "redirect_to(Customer.find_by(:slug => params[:slug].to_s.strip.downcase).url, :allow_other_host => true)",
+      "code": "redirect_to(Workspace.find_by(:slug => params[:slug].to_s.strip.downcase).url, :allow_other_host => true)",
       "render_path": null,
       "location": {
         "type": "method",
         "class": "ApexController",
         "method": "find"
       },
-      "user_input": "Customer.find_by(:slug => params[:slug].to_s.strip.downcase).url",
+      "user_input": "Workspace.find_by(:slug => params[:slug].to_s.strip.downcase).url",
       "confidence": "Weak",
       "cwe_id": [
         601
       ],
-      "note": "Redirects to a customer subdomain built from a Customer record, never to a host taken from the request."
+      "note": "Redirects to a workspace subdomain built from a Workspace record, never to a host taken from the request."
     }
   ],
   "brakeman_version": "8.1.1"

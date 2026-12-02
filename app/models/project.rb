@@ -1,7 +1,7 @@
-# A customer's project: one or more AWS accounts and the Terraform
+# A workspace's project: one or more AWS accounts and the Terraform
 # repositories that manage them. Everything Tether indexes belongs to one.
 class Project < ApplicationRecord
-  belongs_to :customer
+  belongs_to :workspace
   has_many :aws_accounts, dependent: :destroy
   has_many :repositories, dependent: :destroy
   has_many :application_repositories, dependent: :delete_all
@@ -10,7 +10,7 @@ class Project < ApplicationRecord
   has_one :github_installation, dependent: :destroy
 
   validates :name, presence: true
-  validates :slug, presence: true, uniqueness: { scope: :customer_id }, format: { with: /\A[a-z0-9-]+\z/ }
+  validates :slug, presence: true, uniqueness: { scope: :workspace_id }, format: { with: /\A[a-z0-9-]+\z/ }
 
   before_validation { self.slug ||= name.to_s.parameterize }
 

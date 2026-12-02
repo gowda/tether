@@ -1,7 +1,7 @@
 <% content_for :title, "Sign in" %>
 <section class="panel">
-  <h1>Sign in to <%= current_customer.name %></h1>
-  <p class="muted">Tether shows your AWS resources read-only. Only members of <%= current_customer.name %> can sign in.</p>
+  <h1>Sign in to <%= current_workspace.name %></h1>
+  <p class="muted">Tether shows your AWS resources read-only. Only members of <%= current_workspace.name %> can sign in.</p>
   <%= link_to "Sign in with Google", @login_url, class: "btn btn-dark" %>
   <% if @dev_sign_in %>
     <%= button_to "Development sign-in as the owner", dev_session_path, class: "btn" %>

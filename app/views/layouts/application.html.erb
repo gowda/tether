@@ -15,7 +15,7 @@
     <div class="shell">
       <header class="topbar">
         <%= link_to brand_lockup, root_path, class: "brand" %>
-        <span class="small muted"><%= current_customer.name %></span>
+        <span class="small muted"><%= current_workspace.name %></span>
         <%= form_with url: search_path, method: :get, class: "search", role: "search" do %>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5c5c58" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
           <input type="search" name="q" value="<%= params[:q] %>" aria-label="Search" placeholder="Search by name, ARN, or tag">

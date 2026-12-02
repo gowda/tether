@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Tenancy" do
   let!(:tenant) { create_tenant }
-  let(:customer) { tenant[0] }
+  let(:workspace) { tenant[0] }
   let(:owner) { tenant[1] }
 
   it "serves the workspace finder on the apex host" do
@@ -25,16 +25,16 @@ RSpec.describe "Tenancy" do
   end
 
   it "signs a member in with a fresh token" do
-    sign_in_to(customer, owner)
+    sign_in_to(workspace, owner)
     expect(response).to redirect_to(root_path)
     follow_redirect!
     expect(response).to have_http_status(:ok)
   end
 
-  it "does not let a token for one customer open another" do
+  it "does not let a token for one workspace open another" do
     other, = create_tenant(slug: "globex")
     host! "globex.localhost"
-    get claim_session_path(token: SignIn.token_for(owner, customer))
+    get claim_session_path(token: SignIn.token_for(owner, workspace))
     expect(response).to redirect_to(new_session_path)
     get "/"
     expect(response).to redirect_to(new_session_path)
@@ -42,8 +42,8 @@ RSpec.describe "Tenancy" do
   end
 
   it "keeps a suspended member out" do
-    sign_in_to(customer, owner)
-    customer.memberships.find_by(user: owner).update!(status: "suspended")
+    sign_in_to(workspace, owner)
+    workspace.memberships.find_by(user: owner).update!(status: "suspended")
     get "/"
     expect(response).to redirect_to(new_session_path)
   end

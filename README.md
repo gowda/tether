@@ -68,7 +68,7 @@ To load an index that the command-line tool wrote, add its accounts and reposito
 The import goes into the project `Default`, which Tether creates on your first visit, unless you set `PROJECT`.
 
 ```bash
-CUSTOMER=acme FILE=path/to/tether.db bin/rails tether:import_index
+WORKSPACE=acme FILE=path/to/tether.db bin/rails tether:import_index
 ```
 
 [docs/cli.md](docs/cli.md) documents the command-line tool in `bin/tether`.
