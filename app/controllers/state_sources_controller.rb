@@ -13,7 +13,7 @@ class StateSourcesController < ApplicationController
   def create
     @source = build_source(params.expect(state_source: %i[environment aws_account_id file bucket object_key]))
     previous = previous_state(@source)
-    status = @source.save ? :ok : :unprocessable_content
+    status = save_source ? :ok : :unprocessable_content
     if status == :ok
       current = [@source.aws_account.slug, @source.key]
       project_context.store.replace_state(*previous, []) if previous.all? && previous != current
@@ -39,6 +39,16 @@ class StateSourcesController < ApplicationController
   end
 
   private
+
+  def save_source
+    StateSource.transaction do
+      @source.save!
+      StateUpload.new(@source).read! if @source.upload?
+    end
+    true
+  rescue ActiveRecord::RecordInvalid
+    false
+  end
 
   def set_repository
     @repository = current_project.repositories.find(params.expect(:repository_id))

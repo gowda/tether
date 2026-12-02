@@ -3,6 +3,8 @@
 # The resource index in PostgreSQL. It answers the same calls as the
 # command-line tool's SQLite store (lib/tether/store.rb), so the collectors,
 # the catalog and the topology work unchanged.
+require_relative "../../lib/tether/hosted_state_attributes"
+
 class IndexStore
   def initialize(project)
     @project = project
@@ -115,7 +117,7 @@ class IndexStore
     { account: account, state_key: state_key, repository: row[:repository], environment: row[:environment],
       address: row[:address], block_address: Tether::Store.block_address(row[:address]), tf_type: row[:type],
       resource_id: row[:resource_id], arn: row[:arn], tags: row[:tags] || {}, mode: row[:mode] || "managed",
-      tf_attributes: row[:attributes] || {} }
+      tf_attributes: Tether::HostedStateAttributes.project(row[:attributes] || {}) }
   end
 
   def state_hash(record)

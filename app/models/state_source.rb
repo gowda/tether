@@ -9,7 +9,7 @@ class StateSource < ApplicationRecord
   belongs_to :repository
   belongs_to :aws_account
 
-  attr_accessor :file
+  attr_accessor :file, :content
 
   validates :environment, presence: true, uniqueness: { scope: :repository_id }
   validate :one_place

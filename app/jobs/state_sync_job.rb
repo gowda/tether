@@ -10,6 +10,8 @@ class StateSyncJob < TrackedJob
       project_context = ProjectContext.new(repository.project)
       sessions = {}
       repository.state_sources.includes(:aws_account).find_each do |source|
+        next if source.upload?
+
         read(source, project_context, run, sessions)
       end
     end
@@ -35,8 +37,6 @@ class StateSyncJob < TrackedJob
   end
 
   def content(source, account, sessions)
-    return source.content if source.upload?
-
     session = sessions[account.id] ||= AwsSession.new(account)
     session.s3.get_object(bucket: source.bucket, key: source.object_key).body.read
   end

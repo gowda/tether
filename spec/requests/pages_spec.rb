@@ -111,6 +111,10 @@ RSpec.describe "Pages" do
              params: { state_source: { file: flow_file, environment: "uat" } }, headers: turbo
       end.to have_enqueued_job(StateSyncJob).with(repository)
       source = repository.state_sources.find_by!(environment: "uat")
+      expect(source.content).to be_nil
+      indexed = StateResource.where(project: project, repository: repository.name, environment: "uat")
+      expect(indexed).not_to be_empty
+      expect(indexed.pluck(:tf_attributes).to_json).not_to include("fixture-state-secret")
       config = ProjectContext.new(project).config
       expect(config.repository_for_state_key(source.key)).to eq("Acme/Flow")
       expect(config.environment_for_state_key(source.key, config.account(account.slug))).to eq("uat")
