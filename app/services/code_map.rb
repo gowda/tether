@@ -13,7 +13,7 @@ class CodeMap
     @project_context = project_context
   end
 
-  def refresh(path)
+  def refresh(path, commit: ->(&write) { write.call })
     branches.map do |environment, branch|
       sources = files(path, branch)
       blocks = Tether::TerraformCode.blocks(sources)
@@ -21,7 +21,8 @@ class CodeMap
                                 inventory: @project_context.store.inventory,
                                 state_rows: @project_context.store.state_rows)
       matches = matcher.match(blocks)
-      save(environment, branch, head_commit(path, branch), sources, matches)
+      head = head_commit(path, branch)
+      commit.call { save(environment, branch, head, sources, matches) }
       Result.new(environment: environment, branch: branch, blocks: blocks.size, levels: matches.map(&:level).tally)
     end
   end

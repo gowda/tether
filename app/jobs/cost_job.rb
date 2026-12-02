@@ -13,7 +13,7 @@ class CostJob < TrackedJob
       rows = DIMENSIONS.flat_map do |dimension, group|
         collect_dimension(account, session.cost_explorer, period, dimension, group)
       end
-      commit_snapshot(account, rows)
+      commit_source { commit_snapshot(account, rows) }
       run.say("#{rows.size} cost lines")
     end
   end

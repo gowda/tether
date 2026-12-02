@@ -6,8 +6,9 @@
 require_relative "../../lib/tether/hosted_state_attributes"
 
 class IndexStore
-  def initialize(project)
+  def initialize(project, commit: ->(&write) { write.call })
     @project = project
+    @commit = commit
   end
 
   def replace_state(account, state_key, rows)
@@ -34,21 +35,25 @@ class IndexStore
   end
 
   def replace_history(repository, environment, rows)
-    ResourceCommit.transaction do
-      commit_scope.where(repository: repository, environment: environment).delete_all
-      records = rows.map do |row|
-        row.slice(:branch, :block_address, :sha, :authored_at, :author, :subject)
-           .merge(repository: repository, environment: environment)
+    @commit.call do
+      ResourceCommit.transaction do
+        commit_scope.where(repository: repository, environment: environment).delete_all
+        records = rows.map do |row|
+          row.slice(:branch, :block_address, :sha, :authored_at, :author, :subject)
+             .merge(repository: repository, environment: environment)
+        end
+        ResourceCommit.insert_all!(records.map { |r| r.merge(project_id: @project.id) }) if records.any?
       end
-      ResourceCommit.insert_all!(records.map { |r| r.merge(project_id: @project.id) }) if records.any?
     end
   end
 
   def replace_blocks(repository, environment, rows)
-    ResourceBlock.transaction do
-      block_scope.where(repository: repository, environment: environment).delete_all
-      records = rows.map { |row| row.merge(repository: repository, environment: environment) }
-      ResourceBlock.insert_all!(records.map { |r| r.merge(project_id: @project.id) }) if records.any?
+    @commit.call do
+      ResourceBlock.transaction do
+        block_scope.where(repository: repository, environment: environment).delete_all
+        records = rows.map { |row| row.merge(repository: repository, environment: environment) }
+        ResourceBlock.insert_all!(records.map { |r| r.merge(project_id: @project.id) }) if records.any?
+      end
     end
   end
 

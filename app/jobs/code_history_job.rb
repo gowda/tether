@@ -23,7 +23,8 @@ class CodeHistoryJob < TrackedJob
   end
 
   def map_code(repository, project_context, run, path)
-    CodeMap.new(repository, project_context: project_context).refresh(path).each do |result|
+    results = CodeMap.new(repository, project_context: project_context).refresh(path, commit: method(:commit_source))
+    results.each do |result|
       levels = CodeMapping::LEVELS.filter_map { |level| "#{result.levels[level]} #{level}" if result.levels[level] }
       run.say("#{result.environment.presence || 'all environments'} (#{result.branch}): " \
               "#{result.blocks} blocks, #{levels.join(', ').presence || 'none found in AWS'}")
@@ -33,7 +34,8 @@ class CodeHistoryJob < TrackedJob
   def read_history(repository, project_context, run, path)
     config_repository = project_context.config.repository(repository.name)
     config_repository.path = path
-    Tether::Collectors::History.new(store: project_context.store).collect(config_repository).each do |result|
+    store = IndexStore.new(repository.project, commit: method(:commit_source))
+    Tether::Collectors::History.new(store: store).collect(config_repository).each do |result|
       run.say("#{result.environment} (#{result.branch}): #{result.located} of #{result.addresses} blocks found")
     end
   end

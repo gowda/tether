@@ -29,10 +29,13 @@ module Tether
       # Stores one state file that was read elsewhere, such as a local copy.
       # The key decides the repository and the environment, as in the bucket.
       def load(account, key, json)
+        load_entries(account, key, StateFile.parse(json))
+      end
+
+      def load_entries(account, key, entries)
         environment = @config.environment_for_state_key(key, account)
         raise MissingEnvironment, "#{key} has no environment" if environment.to_s.empty?
 
-        entries = StateFile.parse(json)
         @store.replace_state(account.name, key, entries.map { |entry| row(key, environment, entry) })
         entries.count(&:managed?)
       end

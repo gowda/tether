@@ -28,12 +28,27 @@ class StateSyncJob < TrackedJob
     account = source.aws_account
     collector = Tether::Collectors::State.new(config: project_context.config,
                                               store: project_context.store, s3_client: nil)
-    count = collector.load(project_context.config.account(account.slug), source.key, content(source, account, sessions))
-    source.update!(resources_count: count, read_at: Time.current, error: nil)
+    entries = Tether::StateFile.parse(content(source, account, sessions))
+    count = persist_state(source) do
+      loaded = collector.load_entries(project_context.config.account(account.slug), source.key, entries)
+      source.update!(resources_count: loaded, read_at: Time.current, error: nil)
+      loaded
+    end
     run.say("#{source.environment}: #{count} resources in the state")
   rescue Aws::Errors::ServiceError, Tether::Error, JSON::ParserError => e
-    source.update!(error: failure(source, e), read_at: Time.current)
+    persist_state(source) { source.update!(error: failure(source, e), read_at: Time.current) }
     run.say("#{source.environment}: #{source.error}")
+  end
+
+  def persist_state(source)
+    result = nil
+    commit_source do
+      current = StateSource.exists?(id: source.id, updated_at: source.updated_at)
+      raise IndexCommitCancelled, "The state source changed during collection" unless current
+
+      result = yield
+    end
+    result
   end
 
   def content(source, account, sessions)

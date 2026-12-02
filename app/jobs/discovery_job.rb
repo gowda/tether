@@ -9,9 +9,11 @@ class DiscoveryJob < TrackedJob
     track do |run|
       discovery = discover(account, session, run)
       annotate(discovery.resources, session, run)
-      store = IndexStore.new(account.project)
-      store.replace_inventory(account.slug, discovery.resources.map { |r| r.transform_keys(&:to_sym) })
-      store.set_meta("discovery:#{account.account_id}", discovery.collected_at)
+      commit_source do
+        store = IndexStore.new(account.project)
+        store.replace_inventory(account.slug, discovery.resources.map { |r| r.transform_keys(&:to_sym) })
+        store.set_meta("discovery:#{account.account_id}", discovery.collected_at)
+      end
       run.say("Stored #{discovery.resources.size} resources")
     end
   end

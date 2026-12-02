@@ -11,6 +11,7 @@ class SourceDisconnect
       @source.reload
       ApplicationRecord.transaction do
         @source.is_a?(AwsAccount) ? remove_account_data : remove_repository_data
+        SourceLock.invalidate(@source.project)
         @source.destroy!
       end
     end

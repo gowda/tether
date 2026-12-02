@@ -16,7 +16,7 @@ class DriftJob < TrackedJob
         log = ->(line) { run.say(line) }
         TerraformPlan.new(repository, branch, AwsSession.new(account).env, log: log, checkout_path: path).drift
       end
-      record(repository, environment, findings)
+      commit_source { record(repository, environment, findings) }
       run.say("#{findings.size} resources drifted")
     end
   end

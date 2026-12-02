@@ -3,6 +3,8 @@
 # A job that records its run as a SyncRun, so the page can show progress
 # and the outcome.
 class TrackedJob < ApplicationJob
+  class IndexCommitCancelled < StandardError; end
+
   before_enqueue :queue_run
 
   def serialize
@@ -24,20 +26,36 @@ class TrackedJob < ApplicationJob
   end
 
   def track(&)
-    with_source do
+    run = with_source do
+      arguments.first.reload
+      @index_generation = generation
       queued = runs.where(status: "queued")
-      run = @sync_run_id ? queued.find_by(id: @sync_run_id) : queued.latest_first.first
-      (run || runs.create!).run(&)
+      found = @sync_run_id ? queued.find_by(id: @sync_run_id) : queued.latest_first.first
+      found || runs.create!
     end
+    run&.run(&)
+  rescue IndexCommitCancelled
+    nil
+  end
+
+  def commit_source
+    committed = with_source do
+      raise IndexCommitCancelled, "A source changed during collection" unless generation == @index_generation
+
+      yield
+      true
+    end
+    raise IndexCommitCancelled, "The source was disconnected during collection" unless committed
+  end
+
+  def generation
+    SourceLock.generation(arguments.first.project_id)
   end
 
   def with_source
     source = arguments.first
     SourceLock.synchronize(source.project_id) do
-      next unless source.class.exists?(id: source.id, project_id: source.project_id)
-
-      source.reload
-      yield
+      yield if source.class.exists?(id: source.id, project_id: source.project_id)
     end
   end
 
