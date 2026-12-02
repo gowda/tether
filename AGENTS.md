@@ -2,15 +2,14 @@
 
 ## Product rules
 
-These rules define what Tether does for a customer. The code alone does not show them.
+These rules define what Tether does for a workspace. The code alone does not show them.
 
-- Tether must not change AWS. It reads AWS only. Each customer grants Tether the AWS `ReadOnlyAccess` policy and nothing more.
-- An action must produce text for a pull request. It must not apply that text. A person reviews and merges each change.
-- Each customer uses the subdomain `<slug>.<host>`. Do not identify a customer by the URL path. Tether follows the Sentry model, which isolates each customer at its own host.
-- A query must scope its records to the current customer. A customer must not see the records of another customer.
+- Tether must not change AWS. Each workspace grants Tether only the AWS `ReadOnlyAccess` policy.
+- Each workspace uses the subdomain `<slug>.<host>`. Tether follows the Sentry model, which isolates each workspace at its own host.
+- Tether is multi-tenant, and each workspace is a tenant. All workspaces share one database, so scope every query to the current workspace.
 - Do not store static AWS credentials. Assume the `TetherReadOnly` role with the external ID of the account. Tether is a hosted service, so it holds no long-lived credentials.
 - Do not use personal access tokens for GitHub. Use the GitHub App. Tether is a hosted service, so it uses short-lived GitHub App tokens and no long-lived credentials.
-- Sign-in supports Google Workspace only. Google names the Workspace domain of each account, and Tether matches that domain to the SSO domains of the customer.
+- Sign-in supports Google Workspace only. Google names the Workspace domain of each account, and Tether matches that domain to the SSO domains of the workspace.
 
 ## Stack
 
@@ -28,7 +27,7 @@ These rules keep the stack small. The `Gemfile` and `package.json` show the rest
 These rules tell you where code goes and which paths must not move.
 
 - Controllers stay thin. Put logic in `app/services`.
-- A job must be safe to run again. Solid Queue runs the recurring jobs on a schedule.
+- Every job must be idempotent.
 - The read-only role template is `config/cloudformation/tether-read-only.yml`.
 - Do not rename or move the role template. Deployments fetch it by this path.
 - Do not add deployment code. Deployment lives in a separate private repository.
@@ -39,7 +38,7 @@ These rules keep the specs fast and free of AWS access.
 
 - Each change must have specs.
 - Specs must not call AWS. Use fixtures and stubbed clients. CI has no AWS credentials.
-- Request specs must use the customer helpers in `spec/support/tenant_helpers.rb`.
+- Request specs must use the helpers in `spec/support/tenant_helpers.rb`.
 
 ## Checks
 
@@ -58,7 +57,7 @@ A release is a Docker image that a version tag publishes.
 
 - A tag `vX.Y.Z` publishes the image `ghcr.io/gowda/tether:X.Y.Z`.
 - Do not push tags. The maintainer pushes them, because each tag publishes an image.
-- Do not commit secrets, state files, local configuration or customer names. The repository is public.
+- Do not commit secrets, state files, local configuration or the names of real companies. The repository is public.
 
 ## Documentation
 

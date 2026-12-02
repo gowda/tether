@@ -63,7 +63,6 @@ The owner email and the sign-in domain come from that account, and you choose th
 - **Drift**, **Cost** and **Health** show refresh-only plans, spend by tag, and alarms.
 
 Tether never changes AWS.
-Each action produces text for you to review and merge through a pull request.
 
 To load an index that the command-line tool wrote, add its accounts and repositories first. Name each account so that its key matches the index, such as `develop`.
 The import goes into the project `Default`, which Tether creates on your first visit, unless you set `PROJECT`.
@@ -80,13 +79,13 @@ CUSTOMER=acme FILE=path/to/tether.db bin/rails tether:import_index
 
 | Variable | Purpose |
 | --- | --- |
-| `TETHER_HOST` | Apex host. Each customer uses `<slug>.<host>`. |
+| `TETHER_HOST` | Apex host. Each workspace uses `<slug>.<host>`. |
 | `TETHER_DATABASE_HOST`, `TETHER_DATABASE_PORT`, `TETHER_DATABASE_USERNAME`, `TETHER_DATABASE_PASSWORD` | PostgreSQL connection. |
 | `TETHER_QUEUE_DATABASE_HOST` | Optional separate host for the Solid Queue database. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. |
 | `TETHER_TRUSTED_PRINCIPAL` | The role that each `TetherReadOnly` role trusts. |
 | `TETHER_CFN_TEMPLATE_URL` | Public URL of `config/cloudformation/tether-read-only.yml`. |
-| `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY` | Optional. The GitHub App that customers install to connect repositories. |
+| `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY` | Optional. The GitHub App that each workspace installs to connect repositories. |
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | The app's OAuth client. Confirms that the person installing can see the installation. |
 | `GITHUB_WEBHOOK_SECRET` | Verifies webhooks sent to `/github/webhooks`. |
 
@@ -96,7 +95,7 @@ Set its webhook URL to `https://<TETHER_HOST>/github/webhooks`.
 
 ## How it works
 
-Each customer connects AWS accounts through a `TetherReadOnly` role, created from the CloudFormation template.
+Each workspace connects AWS accounts through a `TetherReadOnly` role, created from the CloudFormation template.
 The role trusts only the Tether task role, and requires an external ID unique to that account.
 Tether reads state files, Resource Explorer and repository history, then joins them on the ARN.
 Background jobs run on Solid Queue, in the same PostgreSQL server by default.

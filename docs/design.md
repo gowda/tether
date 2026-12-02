@@ -66,7 +66,7 @@ itself applies). Where the owner is not clear, the resource stands alone.
 1. **Nothing jumps.** Forms and in-page actions update in place. A failed
    action shows each message under the field it is about; no redirect to a
    flash.
-2. **Words for customers only.** Copy says what to do or what is true, never
+2. **Words for users only.** Copy says what to do or what is true, never
    internal keys, slugs or job names. Errors say exactly what is wrong.
 3. **An action explains itself in a row.** Title and description on the left,
    the button on the right; never help text trailing a button.
