@@ -120,7 +120,7 @@ class ProjectContext
   end
 
   def items_by_arn
-    @items_by_arn ||= items.index_by(&:arn)
+    @items_by_arn ||= items.select { |item| item.key == item.arn }.index_by(&:arn)
   end
 
   # The topology of one repository and environment, with the running tasks

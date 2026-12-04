@@ -56,6 +56,50 @@ RSpec.describe Tether::Catalog do
     expect(found.fetch(fallback).state.map { |row| row["address"] }).to eq(["aws_security_group.fallback"])
   end
 
+  {
+    "aws_sfn_state_machine" => ["states", "stateMachine:fixture"],
+    "aws_efs_file_system" => ["elasticfilesystem", "file-system/fs-fixture"],
+    "aws_opensearch_domain" => ["es", "domain/fixture"],
+    "aws_kinesis_firehose_delivery_stream" => ["firehose", "deliverystream/fixture"],
+    "aws_cognito_user_pool" => ["cognito-idp", "userpool/fixture"],
+    "aws_launch_template" => ["ec2", "launch-template/lt-fixture"],
+    "aws_ebs_volume" => ["ec2", "volume/vol-fixture"]
+  }.each do |type, (service, resource)|
+    it "joins #{type} state to a discovered resource by exact ARN" do
+      arn = "arn:aws:#{service}:us-east-1:111111111111:#{resource}"
+      store.replace_inventory("develop", [{ arn: arn, service: service, resource_type: "#{service}:fixture" }])
+      row = { repository: "fixture", environment: "develop", address: "#{type}.fixture", type: type, arn: arn }
+      store.replace_state("develop", "fixture.tfstate", [row])
+
+      expect(catalog.items.select { |item| item.arn == arn })
+        .to contain_exactly(have_attributes(discovered: true, source: :terraform))
+    end
+  end
+
+  it "keeps a discovered queue and a state target that points to it under distinct keys" do
+    arn = "arn:aws:sqs:us-east-1:111111111111:fixture"
+    store.replace_inventory("develop", [{ arn: arn, service: "sqs", resource_type: "sqs:queue" }])
+    type = "aws_cloudwatch_event_target"
+    row = { repository: "fixture", environment: "develop", address: "#{type}.fixture", type: type, arn: arn }
+    store.replace_state("develop", "targets.tfstate", [row])
+
+    queue, target = catalog.items.select { |item| item.arn == arn }.sort_by { |item| item.discovered ? 0 : 1 }
+    expect(queue).to have_attributes(discovered: true, key: arn, state: [])
+    expect(target).to have_attributes(discovered: false, resource_type: type)
+    expect(target.key).not_to eq(arn)
+  end
+
+  it "keeps distinct keys for two discoveries of the same ARN without state" do
+    arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+    inventory = %w[develop other].map do |account|
+      { "account" => account, "arn" => arn, "service" => "iam", "resource_type" => "iam:policy", "tags" => {} }
+    end
+    allow(store).to receive(:inventory).and_return(inventory)
+
+    items = catalog.tabs.values.flatten.select(&:discovered)
+    expect(items.map(&:key)).to contain_exactly(arn, JSON.generate(["other", arn]))
+  end
+
   it "assigns ARN-less IAM state to the matching resource type" do
     prefix = "arn:aws:iam::111111111111:"
     inventory = %w[user role].map do |type|

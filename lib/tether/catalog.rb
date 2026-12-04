@@ -16,16 +16,42 @@ module Tether
   # - uncategorized: everything else
   class Catalog
     class Item < Struct.new(:arn, :name, :service, :resource_type, :region, :tags, :details, :categories, :source,
-                            :state, :discovered, :reason, keyword_init: true)
+                            :state, :discovered, :reason, :account, keyword_init: true)
       # Tags that say where a resource belongs come first.
       LEADING_TAGS = %w[environment application managed_by Name].freeze
 
+      attr_writer :key
+
       def self.state_key(row)
-        row["arn"] || JSON.generate(row.values_at("repository", "account", "environment", "address"))
+        row["arn"] || row_key(row)
+      end
+
+      def self.row_key(row)
+        JSON.generate(row.values_at("repository", "account", "environment", "address"))
+      end
+
+      def self.assign_keys(items)
+        items.group_by(&:key).each_value do |matches|
+          next if matches.one?
+
+          primary = matches.min_by(&:arn_priority)
+          (matches - [primary]).each { |item| item.key = item.alternate_key }
+        end
+        items
+      end
+
+      def alternate_key
+        discovered ? JSON.generate([account, arn]) : self.class.row_key(state.first)
+      end
+
+      def arn_priority
+        return 0 if discovered
+
+        service == arn.split(":")[2] ? 1 : 2
       end
 
       def key
-        discovered ? arn : self.class.state_key(state.first)
+        @key || (discovered ? arn : self.class.state_key(state.first))
       end
 
       def category = categories.first
@@ -46,6 +72,8 @@ module Tether
       aws_security_group_rule aws_vpc_security_group_ingress_rule aws_vpc_security_group_egress_rule
     ].freeze
 
+    EVENT_TARGET_TYPE = "aws_cloudwatch_event_target"
+
     UNCATEGORIZED = "Uncategorized"
     HIDDEN = "Hidden"
 
@@ -63,7 +91,7 @@ module Tether
     end
 
     def items
-      @items ||= adopt(discovered_items) + undiscovered_state_items
+      @items ||= Item.assign_keys(adopt(discovered_items) + undiscovered_state_items)
     end
 
     # Tabs in display order: repositories, manual categories, then the rest.
@@ -139,7 +167,7 @@ module Tether
         item = Item.new(arn: resource["arn"], name: display_name(resource["arn"], resource["tags"]),
                         service: resource["service"], resource_type: resource["resource_type"],
                         region: resource["region"], tags: resource["tags"], details: resource["details"] || {},
-                        state: owners, discovered: true)
+                        state: owners, discovered: true, account: resource["account"])
         categorize(item, resource)
       end
     end
@@ -237,12 +265,12 @@ module Tether
     end
 
     def state_for(resource)
-      arn = resource["arn"]
-      state_by_arn.fetch(normalized_arn(arn), []) + id_matches(resource)
+      state_by_arn.fetch(normalized_arn(resource["arn"]), []) + id_matches(resource)
     end
 
     def state_by_arn
-      @state_by_arn ||= @state_rows.select { |row| row["arn"] }.group_by { |row| normalized_arn(row["arn"]) }
+      @state_by_arn ||= @state_rows.select { |row| row["arn"] && row["type"] != EVENT_TARGET_TYPE }
+                                   .group_by { |row| normalized_arn(row["arn"]) }
     end
 
     def normalized_arn(arn)
