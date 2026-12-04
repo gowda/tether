@@ -354,6 +354,25 @@ RSpec.describe "Pages" do
     expect(ProjectContext.new(project.reload).category_names).to eq(["shop"])
   end
 
+  it "switches environments to the form page after an invalid save" do
+    repository = project.repositories.find_by!(name: "shop")
+    repository.update!(branches: { "develop" => "main", "production" => "main" })
+    patch categories_path, params: { categories: { yaml: "[" } }
+    expect(response.parsed_body.at_css("#environment-selector")["action"]).to eq(edit_categories_path)
+
+    post accept_categories_path, params: { category: "...", arns: ["arn:aws:s3:::fixture"] }
+    expect(response.parsed_body.at_css("#environment-selector")["action"]).to eq(edit_categories_path)
+
+    post accounts_path, params: { aws_account: { account_id: "42" } }
+    expect(response.parsed_body.at_css("#environment-selector")["action"]).to eq(new_account_path)
+
+    post repositories_path, params: { repository: { name: "" } }
+    expect(response.parsed_body.at_css("#environment-selector")["action"]).to eq(new_repository_path)
+
+    patch repository_path(repository), params: { repository: { name: "" } }
+    expect(response.parsed_body.at_css("#environment-selector")["action"]).to eq(edit_repository_path(repository))
+  end
+
   it "preserves a category accepted before the request obtains the project lock" do
     saved = { "categories" => { "First" => [{ "arn" => "arn:aws:s3:::first" }] } }
     allow(SourceLock).to receive(:synchronize).with(project.id).and_wrap_original do |original, id, &block|

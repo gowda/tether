@@ -21,7 +21,8 @@
           <input type="search" name="q" value="<%= params[:q] %>" aria-label="Search" placeholder="Search by name, ARN, or tag">
         <% end %>
         <% if current_project && environments.many? %>
-          <%= form_with url: request.path, method: :get, class: "row", id: "environment-selector" do %>
+          <%= form_with url: (content_for(:environment_switch_path) || request.path), method: :get, class: "row",
+                        id: "environment-selector" do %>
             <% URI.decode_www_form(request.query_parameters.except("env").to_query).each do |name, value| %>
               <%= hidden_field_tag name, value, id: nil %>
             <% end %>
