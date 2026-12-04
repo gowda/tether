@@ -29,7 +29,7 @@ class AccountsController < ApplicationController
   end
 
   def update
-    @saved = @account.update(account_params)
+    @saved = SourceLock.synchronize(current_project.id) { @account.update(account_params) }
     respond_to do |format|
       format.turbo_stream { render :update, status: @saved ? :ok : :unprocessable_content }
       format.html { redirect_to account_path(@account) }

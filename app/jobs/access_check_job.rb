@@ -4,7 +4,7 @@
 class AccessCheckJob < TrackedJob
   def perform(account)
     track do |run|
-      AccessCheck.new(account).run.each do |probe|
+      AccessCheck.new(account).run(commit: method(:commit_source)).each do |probe|
         run.say("#{probe.ok ? 'ok' : 'FAILED'}  #{probe.feature}: #{probe.action} #{probe.message}")
       end
     end

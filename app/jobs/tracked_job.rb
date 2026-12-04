@@ -29,9 +29,9 @@ class TrackedJob < ApplicationJob
   end
 
   def track(&)
-    run = with_source do
+    run = with_source do |current|
       arguments.first.reload
-      @index_generation = generation
+      @collection_inputs = CollectionInputs.new(current)
       queued = runs.where(status: "queued")
       found = @sync_run_id ? queued.find_by(id: @sync_run_id) : queued.latest_first.first
       found || runs.create!
@@ -42,8 +42,8 @@ class TrackedJob < ApplicationJob
   end
 
   def commit_source
-    committed = with_source do
-      raise IndexCommitCancelled, "A source changed during collection" unless generation == @index_generation
+    committed = with_source do |current|
+      raise IndexCommitCancelled, "A source changed during collection" unless @collection_inputs.unchanged?(current)
 
       yield
       true
@@ -51,14 +51,11 @@ class TrackedJob < ApplicationJob
     raise IndexCommitCancelled, "The source was disconnected during collection" unless committed
   end
 
-  def generation
-    SourceLock.generation(arguments.first.project_id)
-  end
-
   def with_source
     source = arguments.first
     SourceLock.synchronize(source.project_id) do
-      yield if source.class.exists?(id: source.id, project_id: source.project_id)
+      current = source.class.find_by(id: source.id, project_id: source.project_id)
+      yield current if current
     end
   end
 

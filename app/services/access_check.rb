@@ -10,14 +10,16 @@ class AccessCheck
     @session = session
   end
 
-  def run
+  def run(commit: ->(&write) { write.call })
     expected_identity = @account.attributes.values_at("role_arn", "external_id", "account_id")
     probes = [identity_probe]
     probes += feature_probes if probes.first.ok
-    @account.with_lock do
-      if @account.attributes.values_at("role_arn", "external_id", "account_id") == expected_identity
-        @account.update!(verification: { "ok" => probes.all?(&:ok), "probes" => probes.map(&:to_h) },
-                         verified_at: Time.current)
+    commit.call do
+      @account.with_lock do
+        if @account.attributes.values_at("role_arn", "external_id", "account_id") == expected_identity
+          @account.update!(verification: { "ok" => probes.all?(&:ok), "probes" => probes.map(&:to_h) },
+                           verified_at: Time.current)
+        end
       end
     end
     probes

@@ -40,7 +40,8 @@ class RepositoriesController < ApplicationController
 
   def update
     fields = @repository.github_id ? %i[terraform_dir branches_text] : %i[name local_path terraform_dir branches_text]
-    if @repository.update(repository_params(fields))
+    saved = SourceLock.synchronize(current_project.id) { @repository.update(repository_params(fields)) }
+    if saved
       redirect_to repositories_path
     else
       render :edit, status: :unprocessable_content

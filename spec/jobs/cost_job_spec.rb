@@ -31,6 +31,29 @@ RSpec.describe CostJob do
     )
   end
 
+  it "commits even when an unrelated repository is disconnected during collection" do
+    repository = account.project.repositories.create!(name: "independent", local_path: "/tmp/fixture")
+    client.stub_responses(:get_cost_and_usage,
+                          lambda do |_|
+                            SourceDisconnect.new(repository).call
+                            page("S3")
+                          end, page("managed_by$shop"))
+    described_class.perform_now(account, session: session)
+
+    expect(CostLine.where(project: account.project).count).to eq(2)
+  end
+
+  it "cancels the snapshot if the account region changes during collection" do
+    client.stub_responses(:get_cost_and_usage, lambda do |_|
+      AwsAccount.find(account.id).update!(region: "us-west-2")
+      page("S3")
+    end)
+    described_class.perform_now(account, session: session)
+
+    expect(CostLine.where(project: account.project)).to be_empty
+    expect(SyncRun.latest(account.project, "cost", account.slug).error).to include("source changed")
+  end
+
   it "keeps the previous snapshot if a later page fails" do
     old = CostLine.create!(project: account.project, account: account.slug, month: Date.current.beginning_of_month,
                            dimension: "service", key: "EC2", amount: 30, unit: "USD")
