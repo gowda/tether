@@ -16,11 +16,11 @@ class DiscoveryTopology
   end
 
   def build
-    @items.each do |item|
-      case type(item.arn)
-      when "aws_lb" then balancer(item.arn)
-      when "aws_ecs_service" then service(item.arn)
-      end
+    arns = @items.map(&:arn)
+    services = arns.select { |arn| type(arn) == "aws_ecs_service" }
+    services.each { |arn| service(arn) }
+    @inventory.each_key do |arn|
+      balancer(arn, services, selected: arns.include?(arn)) if type(arn) == "aws_lb"
     end
     topology = Tether::Topology.new(@rows.values, tasks: @tasks, discovered_accounts: @discovered_accounts)
     connect(topology)
@@ -29,23 +29,27 @@ class DiscoveryTopology
 
   private
 
-  def balancer(arn)
-    resource(arn)
+  def balancer(arn, services, selected:)
     details = facts(arn)
-    Array(details["listeners"]).each { |listener| link(arn, listener, "listener") }
     groups = Array(details["target_groups"])
-    services = Array(details["services"])
-    groups.each do |group|
+    links = target_services(groups, services, Array(details["services"]))
+    return unless selected || links.any?
+
+    resource(arn)
+    Array(details["listeners"]).each { |listener| link(arn, listener, "listener") }
+    links.each do |group, members|
       link(arn, group, "target group")
-      connect_services(group, services, groups.one?)
+      members.each { |member| link(group, member, "sends traffic to") }
     end
-    services.each { |service_arn| service(service_arn) }
   end
 
-  def connect_services(group, services, only_group)
-    services.each do |service_arn|
-      memberships = Array(facts(service_arn)["target_groups"])
-      link(group, service_arn, "sends traffic to") if memberships.include?(group) || (memberships.empty? && only_group)
+  def target_services(groups, services, observed)
+    groups.each_with_object({}) do |group, links|
+      members = services.select do |arn|
+        memberships = Array(facts(arn)["target_groups"])
+        memberships.include?(group) || (memberships.empty? && groups.one? && observed.include?(arn))
+      end
+      links[group] = members unless members.empty?
     end
   end
 

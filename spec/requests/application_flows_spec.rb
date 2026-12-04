@@ -8,22 +8,25 @@ RSpec.describe "Application flows" do
 
   before { sign_in_to(tenant[0], tenant[1]) }
 
-  it "shows the discovered balancer, target group and ECS service without Terraform" do
+  it "links a categorized service through just its target group on a shared balancer" do
     account = project.aws_accounts.create!(name: "Dev", account_id: "111111111111")
     project.set_setting(ProjectContext::CATEGORIES_KEY, "categories:\n  Checkout:\n    - tags: { application: shop }")
     lb = "arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/app/shop-alb/a"
     group = "arn:aws:elasticloadbalancing:us-east-1:111111111111:targetgroup/shop-target/b"
+    other_group = "arn:aws:elasticloadbalancing:us-east-1:111111111111:targetgroup/other-target/c"
     service = "arn:aws:ecs:us-east-1:111111111111:service/main/shop-web"
     rows = [
       { arn: lb, resource_type: "elasticloadbalancing:loadbalancer", service: "elasticloadbalancing",
-        tags: { "application" => "shop" }, details: { "target_groups" => [group], "services" => [service] } },
-      { arn: service, resource_type: "ecs:service", service: "ecs", details: { "target_groups" => [group] } }
+        details: { "target_groups" => [group, other_group], "services" => [service] } },
+      { arn: service, resource_type: "ecs:service", service: "ecs", tags: { "application" => "shop" },
+        details: { "target_groups" => [group] } }
     ]
     IndexStore.new(project).replace_inventory(account.slug, rows)
 
     get application_path("Checkout")
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("How a request reaches Checkout", "shop-web", "shop-target")
+    expect(response.body).not_to include("other-target", "Services without a load balancer")
   end
 
   it "uses the linked repository and selected environment for state topology and drift" do
