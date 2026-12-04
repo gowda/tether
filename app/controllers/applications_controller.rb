@@ -82,8 +82,9 @@ class ApplicationsController < ApplicationController
 
   def state_flow_keys
     @topologies.values.flat_map(&:nodes).flat_map do |node|
-      [project_context.item_for_node(node)&.key, node.attributes["arn"],
-       *node.rows.map { |row| Tether::Catalog::Item.state_key(row) }]
+      row_keys = node.rows.map { |row| Tether::Catalog::Item.state_key(row) }
+      row_keys << node.attributes["arn"] if node.rows.empty?
+      [project_context.item_for_node(node)&.key, *row_keys]
     end.to_set
   end
 end

@@ -209,4 +209,21 @@ RSpec.describe "Application flows" do
     expect(response.body).to include("0 resources")
     expect(response.body).not_to include("production-queue")
   end
+
+  it "lists a discovered queue even when an EventBridge target carries its ARN in state" do
+    account = project.aws_accounts.create!(name: "Fixture", account_id: "111111111111")
+    repo = project.repositories.create!(name: "checkout", local_path: "/tmp/fixture-checkout")
+    arn = "arn:aws:sqs:us-east-1:111111111111:fixture-queue"
+    project.set_setting(ProjectContext::CATEGORIES_KEY, "categories:\n  checkout:\n    - arn: #{arn}")
+    store = IndexStore.new(project)
+    store.replace_inventory(account.slug, [{ arn: arn, service: "sqs", resource_type: "sqs:queue" }])
+    target = { repository: repo.name, environment: "develop", arn: arn, type: "aws_cloudwatch_event_target",
+               address: "aws_cloudwatch_event_target.fixture", attributes: { "arn" => arn } }
+    store.replace_state(account.slug, "develop.tfstate", [target])
+
+    get application_path("checkout")
+    expect(response).to have_http_status(:ok)
+    resources = response.parsed_body.at_css("#discovered-resources")
+    expect(resources.parent.at_css("a[href='#{resource_for_path(arn)}']")).to be_present
+  end
 end
