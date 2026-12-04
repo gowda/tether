@@ -12,11 +12,12 @@ class GithubGrant
     @project = project
   end
 
-  def replace!(expected_grant_id: nil, **attributes)
+  def replace!(expected_grant_id: nil, expected_grant_updated_at: nil, **attributes)
     SourceLock.synchronize(@project.id) do
       @project.with_lock do
         current = @project.github_installation
-        if expected_grant_id && current&.id != expected_grant_id
+        previous = [expected_grant_id, expected_grant_updated_at]
+        if expected_grant_id && previous != [current&.id, current&.updated_at]
           raise StaleAuthorization, "The GitHub grant changed. Start again from Repositories in Tether."
         end
 
@@ -25,6 +26,11 @@ class GithubGrant
         reconcile(grant)
       end
     end
+  end
+
+  def reauthorization_timestamp(grant_id)
+    updated_at = @project.github_installation&.then { |grant| grant.updated_at if grant.id == grant_id }
+    updated_at || raise(StaleAuthorization, "The GitHub grant changed. Start again from Repositories in Tether.")
   end
 
   def revoke(installation_id, repository_ids:)

@@ -51,14 +51,17 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
   end
 
   def attach_installation?(project, installation_id, grant_id)
+    grant = GithubGrant.new(project)
+    timestamp = grant.reauthorization_timestamp(grant_id) if grant_id
     github = GithubApp.new
     token = github.user_token(params.expect(:code))
     return false unless github.user_can_see?(installation_id, token)
 
     account = github.installation(installation_id).fetch("account")
     repository_ids = github.user_repository_ids(installation_id, token)
-    GithubGrant.new(project).replace!(
-      expected_grant_id: grant_id, installation_id: installation_id, account_login: account["login"],
+    grant.replace!(
+      expected_grant_id: grant_id, expected_grant_updated_at: timestamp,
+      installation_id: installation_id, account_login: account["login"],
       account_type: account["type"], repository_ids: repository_ids
     )
     true

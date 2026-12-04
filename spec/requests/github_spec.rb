@@ -3,6 +3,8 @@
 require "rails_helper"
 
 RSpec.describe "GitHub connection" do
+  include ActiveSupport::Testing::TimeHelpers
+
   let!(:tenant) { create_tenant }
   let(:project) { tenant[2] }
   let(:github) { instance_double(GithubApp) }
@@ -168,6 +170,26 @@ RSpec.describe "GitHub connection" do
     expect(grant.repository_ids).to eq([11, 13])
     expect(keep.reload.github_grant_id).to eq(grant.id)
     expect(Repository.exists?(remove.id)).to be(false)
+  end
+
+  it "keeps a partial revocation that arrives during reauthorization" do
+    previous = install
+    url = GithubApp.reauthorize_url(project, previous)
+    state = URI.decode_www_form(URI(url).query).to_h.fetch("state")
+    allow(github).to receive(:user_token).with("reauthorize").and_return("user-token")
+    allow(github).to receive(:user_can_see?).with(99, "user-token").and_return(true)
+    allow(github).to receive(:installation).with(99).and_return("account" => { "login" => "acme", "type" => "User" })
+    allow(github).to receive(:user_repository_ids).with(99, "user-token") do
+      travel_to(previous.updated_at + 1.second) { GithubGrant.revoke(99, repository_ids: [11]) }
+      [11, 12]
+    end
+
+    host! "localhost"
+    get github_setup_path(state: state, code: "reauthorize")
+    expect(response).to have_http_status(:conflict)
+    expect(response.body).to include("Start again")
+    expect(project.reload.github_installation).to eq(previous)
+    expect(previous.reload.repository_ids).to eq([12])
   end
 
   it "rejects reauthorization started before the current grant was installed" do
