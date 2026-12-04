@@ -17,16 +17,20 @@ module Tether
       end
 
       def collect(repository)
+        @collection_files = {}
         repository.branches.filter_map do |environment, branch|
           addresses = @store.block_addresses(repository.name, environment)
           next if addresses.empty?
 
-          located = locations(repository, branch, addresses)
+          revision = git(repository.path, "rev-parse", branch).strip
+          located = locations(repository, revision, addresses)
           rows = located.flat_map { |address, location| commits(repository, branch, address, location) }
           @store.replace_history(repository.name, environment, rows)
-          @store.replace_blocks(repository.name, environment, block_rows(repository, branch, located))
+          @store.replace_blocks(repository.name, environment, block_rows(branch, revision, located))
           Result.new(environment: environment, branch: branch, addresses: addresses.size, located: located.size)
         end
+      ensure
+        @collection_files = nil
       end
 
       def locate(repository, branch, block_address)
@@ -48,10 +52,9 @@ module Tether
         addresses.to_h { |address| [address, locate(repository, branch, address)] }.compact
       end
 
-      def block_rows(repository, branch, located)
-        head = git(repository.path, "rev-parse", branch).strip
+      def block_rows(branch, revision, located)
         located.map do |address, location|
-          { block_address: address, branch: branch, sha: head, path: location.path,
+          { block_address: address, branch: branch, sha: revision, path: location.path,
             first_line: location.first_line, last_line: location.last_line, code: location.code }
         end
       end
@@ -104,10 +107,17 @@ module Tether
       end
 
       def parsed_files(path, branch, dir)
-        tf_files(path, branch, dir).lazy.map do |file|
-          text = git(path, "show", "#{branch}:#{file}")
+        tf_files(path, branch, dir).lazy.map { |file| parsed_file(path, branch, file) }
+      end
+
+      def parsed_file(path, revision, file)
+        load_file = lambda do
+          text = git(path, "show", "#{revision}:#{file}")
           [TerraformCode::Source.new(file, text), text]
         end
+        return load_file.call unless @collection_files
+
+        @collection_files.fetch([path, revision, file]) { |key| @collection_files[key] = load_file.call }
       end
 
       def tf_files(path, branch, dir)

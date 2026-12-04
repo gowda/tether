@@ -113,6 +113,17 @@ RSpec.describe Tether::Collectors::History do
     expect(fixture.code).to include('name = "/* literal }"', "message_retention_seconds").and end_with("}\n")
   end
 
+  it "parses each file once per collection across resource and module lookups" do
+    allow(Tether::TerraformCode::Source).to receive(:new).and_call_original
+    history = described_class.new(store: store)
+
+    history.collect(repository)
+    expect(Tether::TerraformCode::Source).to have_received(:new).with("infra/main.tf", anything).once
+
+    history.collect(repository)
+    expect(Tether::TerraformCode::Source).to have_received(:new).with("infra/main.tf", anything).twice
+  end
+
   it "keeps each block's place and code on the branch, for links and the view" do
     described_class.new(store: store).collect(repository)
     block = store.owners("sg-0abc").first["block"]
