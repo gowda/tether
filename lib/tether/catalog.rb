@@ -23,6 +23,8 @@ module Tether
       attr_writer :key
 
       def self.state_key(row)
+        return row_key(row) if row["type"] == EVENT_TARGET_TYPE
+
         row["arn"] || row_key(row)
       end
 
@@ -47,7 +49,7 @@ module Tether
       def arn_priority
         return 0 if discovered
 
-        service == arn.split(":")[2] ? 1 : 2
+        resource_type == EVENT_TARGET_TYPE ? 2 : 1
       end
 
       def key
@@ -200,7 +202,7 @@ module Tether
     # policy share an ARN and a service. An event target carries the ARN of
     # its target, but another service, so it stays apart.
     def state_key(row)
-      return row.values_at("repository", "account", "environment", "address") unless row["arn"]
+      return Item.row_key(row) if row["type"] == EVENT_TARGET_TYPE || !row["arn"]
 
       "#{self.class.service_for_terraform_type(row['type'])}:#{row['arn']}"
     end

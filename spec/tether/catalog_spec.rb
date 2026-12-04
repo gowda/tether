@@ -89,6 +89,21 @@ RSpec.describe Tether::Catalog do
     expect(target.key).not_to eq(arn)
   end
 
+  it "keeps the state machine ARN and separates event targets that share it" do
+    arn = "arn:aws:states:us-east-1:111111111111:stateMachine:fixture"
+    base = { repository: "fixture", environment: "develop", arn: arn }
+    machine = base.merge(type: "aws_sfn_state_machine", address: "aws_sfn_state_machine.fixture")
+    targets = %w[first second].map do |name|
+      base.merge(type: "aws_cloudwatch_event_target", address: "aws_cloudwatch_event_target.#{name}")
+    end
+    store.replace_state("develop", "fixture.tfstate", [machine, *targets])
+
+    items = catalog.items.select { |item| item.arn == arn }
+    target_keys = targets.map { |row| JSON.generate(["fixture", "develop", "develop", row.fetch(:address)]) }
+    expect(items.map(&:key)).to contain_exactly(arn, *target_keys)
+    expect(items.find { |item| item.key == arn }.resource_type).to eq("aws_sfn_state_machine")
+  end
+
   it "keeps distinct keys for two discoveries of the same ARN without state" do
     arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
     inventory = %w[develop other].map do |account|
