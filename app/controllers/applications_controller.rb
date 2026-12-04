@@ -24,7 +24,7 @@ class ApplicationsController < ApplicationController
       @topology = DiscoveryTopology.new(
         project_context.store.inventory, @items,
         tasks: project_context.tasks,
-        discovered_accounts: project_context.discovered_accounts
+        sampled_clusters: project_context.sampled_clusters
       ).build
     end
     @flow = RequestFlow.new(@topology)

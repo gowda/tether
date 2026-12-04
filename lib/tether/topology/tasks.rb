@@ -6,8 +6,11 @@ module Tether
       def tasks_loaded?(node)
         return false unless node.type == "aws_ecs_service"
 
-        account = service_scope(node)&.fetch(2) || node.rows.first&.fetch("account", nil)
-        @discovered_accounts.include?(account)
+        identity = service_scope(node)
+        return false unless identity
+
+        partition, region, account, cluster = identity
+        @sampled_clusters.include?("arn:#{partition}:ecs:#{region}:#{account}:cluster/#{cluster}")
       end
 
       def tasks(node)

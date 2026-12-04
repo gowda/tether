@@ -112,12 +112,12 @@ class ProjectContext
     rows = store.state_rows(include_data: true).select do |r|
       r["repository"] == repository && r["environment"] == environment
     end
-    Tether::Topology.new(rows, owners: owners_index, tasks: tasks, discovered_accounts: discovered_accounts)
+    Tether::Topology.new(rows, owners: owners_index, tasks: tasks, sampled_clusters: sampled_clusters)
   end
 
-  def discovered_accounts
-    @discovered_accounts ||= project.aws_accounts.flat_map do |account|
-      store.meta("discovery:#{account.account_id}") ? [account.slug, account.account_id] : []
+  def sampled_clusters
+    @sampled_clusters ||= store.inventory.filter_map do |row|
+      row["arn"] if row["resource_type"] == "ecs:cluster" && row.dig("details", "tasks_listed") == true
     end
   end
 

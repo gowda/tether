@@ -44,6 +44,18 @@ RSpec.describe Tether::Collectors::Discover do
                          "2 resources in 2 regions", "  ec2                      1", "  sqs                      1"])
   end
 
+  it "records an ECS sample on the cluster even when it has no running tasks" do
+    arn = "arn:aws:ecs:us-east-1:111111111111:cluster/fixture"
+    client.stub_responses(:list_resources, resources: [
+                            { arn: arn, service: "ecs", resource_type: "ecs:cluster", region: "us-east-1" }
+                          ])
+    tasks = instance_double(Tether::Collectors::EcsTasks)
+    expect(tasks).to receive(:collect).with([arn]).and_return([])
+
+    result = described_class.new(client: client, sts: sts, account_id: "111111111111", ecs_tasks: tasks).collect
+    expect(result.resources.fetch(0)).to include("details" => { "tasks_listed" => true })
+  end
+
   context "when the credentials belong to another account" do
     let(:caller_account) { "222222222222" }
 

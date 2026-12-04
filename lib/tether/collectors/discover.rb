@@ -43,8 +43,9 @@ module Tether
       def running_tasks(resources)
         return [] unless @ecs_tasks
 
-        clusters = resources.select { |r| r["resource_type"] == "ecs:cluster" }.map { |r| r["arn"] }
-        tasks = @ecs_tasks.collect(clusters)
+        clusters = resources.select { |r| r["resource_type"] == "ecs:cluster" }
+        tasks = @ecs_tasks.collect(clusters.map { |row| row["arn"] })
+        clusters.each { |row| row["details"] = row.fetch("details", {}).merge("tasks_listed" => true) }
         @progress.call("ecs: #{tasks.size} running tasks in #{clusters.size} clusters")
         tasks
       end

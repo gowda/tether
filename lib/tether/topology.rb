@@ -38,10 +38,10 @@ module Tether
     # included, each with parsed attributes. owners: maps an ARN or an id to
     # the repository that manages it, for resources from other repositories.
     # tasks: running ECS tasks from discovery, each with its details.
-    def initialize(rows, owners: {}, tasks: [], discovered_accounts: [])
+    def initialize(rows, owners: {}, tasks: [], sampled_clusters: [])
       @owners = owners
       @tasks = tasks
-      @discovered_accounts = discovered_accounts.to_set
+      @sampled_clusters = sampled_clusters.to_set
       @repository = rows.first&.fetch("repository", nil)
       @environment = rows.first&.fetch("environment", nil)
       @nodes = {}

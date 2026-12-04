@@ -6,11 +6,11 @@ class DiscoveryTopology
     "service" => "aws_ecs_service", "task-definition" => "aws_ecs_task_definition"
   }.freeze
 
-  def initialize(inventory, items, tasks:, discovered_accounts:)
+  def initialize(inventory, items, tasks:, sampled_clusters:)
     @inventory = inventory.index_by { |row| row["arn"] }
     @items = items
     @tasks = tasks
-    @discovered_accounts = discovered_accounts
+    @sampled_clusters = sampled_clusters
     @rows = {}
     @links = Set.new
   end
@@ -22,7 +22,7 @@ class DiscoveryTopology
     @inventory.each_key do |arn|
       balancer(arn, services, selected: arns.include?(arn)) if type(arn) == "aws_lb"
     end
-    topology = Tether::Topology.new(@rows.values, tasks: @tasks, discovered_accounts: @discovered_accounts)
+    topology = Tether::Topology.new(@rows.values, tasks: @tasks, sampled_clusters: @sampled_clusters)
     connect(topology)
     topology
   end

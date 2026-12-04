@@ -4,9 +4,9 @@ module Tether
   class Report
     # Small pieces that cards and details pages share.
     module Pieces
-      def discovered_accounts
-        @discovered_accounts ||= @config.accounts.flat_map do |account|
-          @store.meta("discovery:#{account.id}") ? [account.name, account.id] : []
+      def sampled_clusters
+        @sampled_clusters ||= @store.inventory.filter_map do |row|
+          row["arn"] if row["resource_type"] == "ecs:cluster" && row.dig("details", "tasks_listed") == true
         end
       end
 
@@ -14,7 +14,7 @@ module Tether
         rows = @store.state_rows(include_data: true).select { |row| row["repository"] == repository }
         rows.group_by { |row| row["environment"] }.sort.map do |environment, list|
           topology = Topology.new(
-            list, owners: resource_owners, tasks: running_tasks, discovered_accounts: discovered_accounts
+            list, owners: resource_owners, tasks: running_tasks, sampled_clusters: sampled_clusters
           )
           [environment, topology]
         end

@@ -78,13 +78,15 @@ RSpec.describe Tether::Topology do
       { "arn" => "arn:aws:ecs:#{scope}:task/main/fixture",
         "details" => { "group" => "service:shop-web", "cluster_arn" => "arn:aws:ecs:#{scope}:cluster/main" } }
     end
-    topology = described_class.new(services, tasks: tasks, discovered_accounts: %w[111111111111 222222222222])
+    sampled_clusters = tasks.map { |task| task.dig("details", "cluster_arn") }
+    topology = described_class.new(services, tasks: tasks, sampled_clusters: sampled_clusters)
     expect(topology.nodes.map { |node| topology.tasks(node) }).to eq(tasks.map { |task| [task] } + [[]])
     expect(topology.nodes.map { |node| topology.tasks_loaded?(node) }).to eq([true, true, true, false])
 
-    without_tasks = described_class.new(services, discovered_accounts: ["111111111111"])
+    without_tasks = described_class.new(services, sampled_clusters: ["arn:aws:ecs:us-east-1:111111111111:cluster/main"])
     expect(without_tasks.tasks_loaded?(without_tasks.nodes.first)).to be(true)
     expect(without_tasks.tasks(without_tasks.nodes.first)).to be_empty
+    expect(without_tasks.tasks_loaded?(without_tasks.nodes[2])).to be(false)
   end
 
   it "puts what nothing leads to under Other and counts every managed resource once" do
