@@ -21,10 +21,15 @@ class CategoriesController < ApplicationController
   # them under their suggested names, or a category for the selected
   # resources.
   def accept
-    rules = CategoryRules.new(project_context.categories_yaml)
+    @yaml = project_context.categories_yaml
+    rules = CategoryRules.new(@yaml)
     add_rules(rules)
+    rules.validate!
     current_project.set_setting(ProjectContext::CATEGORIES_KEY, rules.to_yaml)
     redirect_to params[:from] == "suggestion" ? application_path(chosen_category) : uncategorized_path
+  rescue CategoryRules::Invalid => e
+    @error = e.message
+    render :edit, status: :unprocessable_content
   end
 
   private

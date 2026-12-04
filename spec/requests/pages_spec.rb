@@ -255,6 +255,14 @@ RSpec.describe "Pages" do
     expect(response).to have_http_status(:unprocessable_content)
   end
 
+  it "keeps the saved category rules when an accepted rule has the wrong type" do
+    original = project.setting(ProjectContext::CATEGORIES_KEY)
+    post accept_categories_path, params: { category: "Fixture", arns: [{ wrong: "arn:aws:s3:::fixture" }] }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("Fixture", "must use a string for arn")
+    expect(project.setting(ProjectContext::CATEGORIES_KEY)).to eq(original)
+  end
+
   it "accepts all suggested applications into the project's rules" do
     post accept_categories_path, params: { all: true }
     expect(project.setting(ProjectContext::CATEGORIES_KEY)).to include("categories")

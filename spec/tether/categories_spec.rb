@@ -31,6 +31,24 @@ RSpec.describe Tether::Categories do
     expect { described_class.new("categories" => { "all" => [{}] }) }.to raise_error(Tether::Error, /no tags/)
   end
 
+  it "rejects catch-all and malformed rules and names their category" do
+    invalid = [
+      { "tag" => { "team" => "ops" } }, { "tags" => {} }, { "tags" => { "team" => ["ops"] } },
+      { "arn" => 10 }, { "resource_type" => [] }, "arn:aws:s3:::fixture"
+    ]
+    invalid.each do |rule|
+      expect { described_class.new("categories" => { "fixture" => [rule] }) }
+        .to raise_error(Tether::Error, /fixture/)
+    end
+    expect { described_class.new("categories" => { "fixture" => {} }) }.to raise_error(Tether::Error, /fixture/)
+  end
+
+  it "permits an empty tag map when the ARN narrows the rule" do
+    scoped = described_class.new("categories" => { "fixture" => [{ "tags" => {}, "arn" => "arn:aws:s3:::fixture" }] })
+    expect(scoped.category_for(resource("arn:aws:s3:::fixture"))).to eq("fixture")
+    expect(scoped.category_for(resource("arn:aws:s3:::other"))).to be_nil
+  end
+
   it "has no rules without a file" do
     expect(described_class.load(File.join(tmp_dir, "missing.yml")).rules).to be_empty
   end

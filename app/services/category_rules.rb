@@ -8,14 +8,24 @@ class CategoryRules
     data = YAML.safe_load(yaml.to_s) || {}
     raise Invalid, "The file needs a top-level categories: key." unless data.is_a?(Hash) && data.key?("categories")
 
+    validate_data!(data)
+    data
+  rescue Psych::Exception => e
+    raise Invalid, e.message
+  end
+
+  def self.validate_data!(data)
     Tether::Categories.new(data)
-  rescue Psych::SyntaxError, Tether::Error => e
+  rescue Tether::Error => e
     raise Invalid, e.message
   end
 
   def initialize(yaml)
-    @data = YAML.safe_load(yaml.to_s) || {}
-    @data["categories"] ||= {}
+    @data = self.class.validate!(yaml)
+  end
+
+  def validate!
+    self.class.validate_data!(@data)
   end
 
   def add_tag(category, key, value)
