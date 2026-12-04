@@ -98,6 +98,13 @@ RSpec.describe "GitHub connection" do
         expect(context.repositories_for("cache").map(&:name)).to eq(%w[acme/infra acme/web])
         expect(context.applications_for(project.repositories.find_by!(name: "acme/infra"))).to eq(%w[cache web])
         expect(project.application_repositories.count).to eq(3)
+
+        get repositories_path
+        cells = response.parsed_body.css("table.list tbody tr td:first-child")
+        %w[acme/infra acme/web].each do |name|
+          cell = cells.find { |element| element.text.strip.start_with?(name) }
+          expect(cell.at_css('a[href="/apps/cache"]')["href"]).to eq(application_path("cache"))
+        end
       end
 
       it "says under the field when the repository is not one Tether can read" do
