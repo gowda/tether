@@ -92,6 +92,7 @@ WORKSPACE=acme FILE=path/to/tether.db bin/rails tether:import_index
 
 The GitHub App needs read access to repository contents and metadata.
 Set its setup URL to `https://<TETHER_HOST>/github/setup` and check "Request user authorization (OAuth) during installation".
+Register the same apex-host URL as a callback URL for GitHub reauthorization.
 Set its webhook URL to `https://<TETHER_HOST>/github/webhooks`.
 
 ## How it works
