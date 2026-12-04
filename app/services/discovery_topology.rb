@@ -31,8 +31,7 @@ class DiscoveryTopology
 
   def balancer(arn, services, selected:)
     details = facts(arn)
-    groups = Array(details["target_groups"])
-    links = target_services(groups, services, Array(details["services"]))
+    links = balancer_links(details, services, selected)
     return unless selected || links.any?
 
     resource(arn)
@@ -41,6 +40,15 @@ class DiscoveryTopology
       link(arn, group, "target group")
       members.each { |member| link(group, member, "sends traffic to") }
     end
+  end
+
+  def balancer_links(details, services, selected)
+    groups = Array(details["target_groups"])
+    observed = Array(details["services"])
+    return target_services(groups, services, observed) unless selected
+
+    observed.each { |member| service(member) }
+    groups.index_with { [] }.merge(target_services(groups, services | observed, observed))
   end
 
   def target_services(groups, services, observed)

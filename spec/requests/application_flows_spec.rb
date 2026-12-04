@@ -34,6 +34,24 @@ RSpec.describe "Application flows" do
     expect(tracked.at_css("b").text).to eq("0")
   end
 
+  it "follows the balancer's target groups and services when only the balancer is categorized" do
+    account = project.aws_accounts.create!(name: "Dev", account_id: "111111111111")
+    project.set_setting(ProjectContext::CATEGORIES_KEY, "categories:\n  Checkout:\n    - tags: { application: shop }")
+    prefix = "arn:aws:elasticloadbalancing:us-east-1:111111111111:"
+    group = "#{prefix}targetgroup/shop-target/b"
+    service = "arn:aws:ecs:us-east-1:111111111111:service/main/shop-web"
+    rows = [
+      { arn: "#{prefix}loadbalancer/app/shop-alb/a", resource_type: "elasticloadbalancing:loadbalancer",
+        service: "elasticloadbalancing", tags: { "application" => "shop" },
+        details: { "target_groups" => [group], "services" => [service] } }
+    ]
+    IndexStore.new(project).replace_inventory(account.slug, rows)
+
+    get application_path("Checkout")
+    expect(response.body).to include("How a request reaches Checkout", "shop-target", "shop-web")
+    expect(response.body).not_to include("Services without a load balancer")
+  end
+
   it "uses the linked repository and selected environment for state topology and drift" do
     load_shop(project)
     repository = project.repositories.sole
