@@ -92,6 +92,8 @@ class ProjectSummary
   end
 
   def health_for(resources)
+    return if resources.empty?
+
     by_arn = resources.to_h { |item| [item.arn, locations_for(item)] }
     locations = by_arn.values.flatten(1).to_set
     accounts = locations.to_set(&:first)

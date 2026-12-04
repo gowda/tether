@@ -44,7 +44,7 @@
           <% if app.drifted.positive? %><span class="badge bad"><%= app.drifted %> drifted</span>
           <% elsif app.health == :unavailable %><span class="badge">Health unavailable</span>
           <% elsif app.signals.any? %><span class="badge bad"><%= pluralize(app.signals.size, "hint") %></span>
-          <% else %><span class="badge ok">healthy</span><% end %>
+          <% elsif app.health == :healthy %><span class="badge ok">healthy</span><% end %>
         </div>
         <% if app.repository&.github_url %><%= link_to app.repository.github_url.delete_prefix("https://"), app.repository.github_url, class: "small" %><% end %>
         <div class="stat"><b><%= number_with_delimiter(app.tracked) %></b><span class="small muted">tracked</span></div>

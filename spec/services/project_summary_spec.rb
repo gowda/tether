@@ -47,6 +47,11 @@ RSpec.describe ProjectSummary do
     expect(summary.health).to eq(:unavailable)
   end
 
+  it "has no health status for an application without resources" do
+    report = described_class.new(ProjectContext.new(project), environment: nil)
+    expect(report.application("Empty").health).to be_nil
+  end
+
   it "requires a successful health sample for an application's account" do
     project.sync_runs.create!(kind: "health", subject: west.slug, status: "succeeded")
     project.sync_runs.create!(kind: "health", subject: east.slug, status: "failed")
