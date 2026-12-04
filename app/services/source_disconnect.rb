@@ -21,7 +21,7 @@ class SourceDisconnect
   def remove_account_data
     state = StateResource.where(project_id: @project_id, account: @source.slug)
     inventory = InventoryItem.where(project_id: @project_id, account: @source.slug)
-    remove_account_mappings((state.pluck(:arn) + inventory.pluck(:arn)).compact.to_set)
+    remove_account_mappings(state, inventory)
     remove_account_drift(state)
     state.delete_all
     inventory.delete_all
@@ -36,10 +36,17 @@ class SourceDisconnect
     end
   end
 
-  def remove_account_mappings(indexed)
+  def remove_account_mappings(state, inventory)
+    indexed = (state.pluck(:arn) + inventory.pluck(:arn)).compact.to_set
+    retained = InventoryItem.where(project_id: @project_id, arn: indexed.to_a)
+                            .where.not(account: @source.slug).distinct.pluck(:arn).to_set
+    prune_account_mappings(indexed, retained)
+  end
+
+  def prune_account_mappings(indexed, retained)
     CodeMapping.where(project_id: @project_id).find_each do |mapping|
-      arns = mapping.arns.reject { |arn| account_arn?(arn, indexed) }
-      candidates = mapping.candidates.reject { |arn| account_arn?(arn, indexed) }
+      arns = mapping.arns.reject { |arn| removed_arn?(arn, indexed, retained) }
+      candidates = mapping.candidates.reject { |arn| removed_arn?(arn, indexed, retained) }
       next if [arns, candidates] == [mapping.arns, mapping.candidates]
 
       if arns.empty? && candidates.empty?
@@ -52,8 +59,8 @@ class SourceDisconnect
     end
   end
 
-  def account_arn?(arn, indexed)
-    indexed.include?(arn) || arn.split(":", 6)[4] == @source.account_id
+  def removed_arn?(arn, indexed, retained)
+    retained.exclude?(arn) && (indexed.include?(arn) || arn.split(":", 6)[4] == @source.account_id)
   end
 
   def remove_repository_data

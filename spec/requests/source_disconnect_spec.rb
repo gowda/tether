@@ -27,6 +27,32 @@ RSpec.describe "Disconnecting sources" do
     expect(InventoryItem.where(project: project)).to be_empty
   end
 
+  it "refreshes and removes one account without losing another inventory row with the same ARN" do
+    first = project.aws_accounts.create!(name: "First", account_id: "111111111111")
+    second = project.aws_accounts.create!(name: "Second", account_id: "222222222222")
+    arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+    row = { arn: arn, service: "iam", resource_type: "iam:policy" }
+    store = IndexStore.new(project)
+    store.replace_inventory(first.slug, [row.merge(tags: { "Name" => "shared-first" })])
+    store.replace_inventory(second.slug, [row.merge(tags: { "Name" => "shared-second" })])
+    store.replace_inventory(first.slug, [row.merge(tags: { "Name" => "shared-refreshed" })])
+
+    get search_path, params: { q: "shared-" }
+    expect(response).to have_http_status(:ok)
+    items = ProjectContext.new(project).items
+    expect(items.map(&:name)).to contain_exactly("shared-refreshed", "shared-second")
+    items.each do |item|
+      get resource_for_path(item.key)
+      expect(response).to have_http_status(:ok)
+    end
+
+    delete account_path(first)
+
+    expect(store.inventory.pluck("account", "arn")).to eq([[second.slug, arn]])
+    get resource_for_path(arn)
+    expect(response).to have_http_status(:ok)
+  end
+
   it "keeps independent discovery and other workspaces' state when removing a repository" do
     load_shop(project)
     load_shop(other)

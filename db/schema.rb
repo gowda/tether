@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_000026) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_000027) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -139,7 +139,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000026) do
     t.string "region"
     t.jsonb "tags", default: {}, null: false
     t.jsonb "details", default: {}, null: false
-    t.index ["project_id", "arn"], name: "index_inventory_items_on_project_id_and_arn", unique: true
+    t.index ["project_id", "account", "arn"], name: "index_inventory_items_on_project_id_and_account_and_arn", unique: true
     t.index ["project_id"], name: "index_inventory_items_on_project_id"
   end
 

@@ -20,7 +20,7 @@ module Tether
         account TEXT NOT NULL, arn TEXT NOT NULL, service TEXT, resource_type TEXT,
         region TEXT, tags TEXT NOT NULL DEFAULT '{}', details TEXT NOT NULL DEFAULT '{}'
       );
-      CREATE UNIQUE INDEX IF NOT EXISTS inventory_arn ON inventory (arn);
+      CREATE UNIQUE INDEX IF NOT EXISTS inventory_account_arn ON inventory (account, arn);
       CREATE TABLE IF NOT EXISTS resource_commits (
         repository TEXT NOT NULL, environment TEXT NOT NULL, branch TEXT NOT NULL,
         block_address TEXT NOT NULL, sha TEXT NOT NULL, authored_at TEXT NOT NULL,
@@ -49,8 +49,11 @@ module Tether
     def initialize(path)
       @db = SQLite3::Database.new(path)
       @db.results_as_hash = true
-      @db.execute_batch(SCHEMA)
-      upgrade
+      transaction do
+        @db.execute_batch(SCHEMA)
+        @db.execute("DROP INDEX IF EXISTS inventory_arn")
+        upgrade
+      end
     end
 
     # Strips every index key: module.web[0].aws_lb.this["a"] -> module.web.aws_lb.this
@@ -165,7 +168,7 @@ module Tether
     end
 
     def inventory
-      @db.execute("SELECT * FROM inventory ORDER BY service, arn").map do |r|
+      @db.execute("SELECT * FROM inventory ORDER BY service, arn, account").map do |r|
         r.merge("tags" => JSON.parse(r["tags"]), "details" => JSON.parse(r["details"]))
       end
     end

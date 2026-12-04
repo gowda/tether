@@ -7,7 +7,10 @@ class DiscoveryTopology
   }.freeze
 
   def initialize(inventory, items, tasks:, sampled_clusters:)
-    @inventory = inventory.index_by { |row| row["arn"] }
+    selected_accounts = items.to_h { |item| [item.arn, item.account] }
+    @inventory = inventory.group_by { |row| row["arn"] }.transform_values do |rows|
+      rows.find { |row| row["account"] == selected_accounts[row["arn"]] } || rows.first
+    end
     @items = items
     @tasks = tasks
     @sampled_clusters = sampled_clusters

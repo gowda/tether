@@ -85,7 +85,7 @@ class IndexStore
   end
 
   def inventory
-    inventory_scope.order(:service, :arn).map do |item|
+    inventory_scope.order(:service, :arn, :account).map do |item|
       item.attributes.slice("account", "arn", "service", "resource_type", "region", "tags", "details")
     end
   end

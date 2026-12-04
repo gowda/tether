@@ -2,6 +2,8 @@
 
 require "json"
 
+require_relative "catalog/state_matching"
+
 module Tether
   # Joins discovery, Terraform state and manual categories into one list of
   # resources, each with the tab it belongs to.
@@ -15,6 +17,8 @@ module Tether
   # - hidden: a dependency that AWS created, or account furniture
   # - uncategorized: everything else
   class Catalog
+    include StateMatching
+
     class Item < Struct.new(:arn, :name, :service, :resource_type, :region, :tags, :details, :categories, :source,
                             :state, :discovered, :reason, :account, keyword_init: true)
       # Tags that say where a resource belongs come first.
@@ -85,6 +89,7 @@ module Tether
     def initialize(store:, categories:, code: {}, relations: nil, applications: {})
       @state_rows = store.state_rows
       @inventory = store.inventory
+      @inventory_by_arn = @inventory.group_by { |row| row["arn"] }
       @categories = categories
       @code = code
       @relations = relations
@@ -178,7 +183,7 @@ module Tether
     def adopt(items)
       return items unless @relations
 
-      by_arn = items.to_h { |item| [item.arn, item] }
+      by_arn = items.group_by(&:arn)
       items.select { |item| item.source == :uncategorized }.each do |item|
         owner = placed_owner(item, by_arn)
         place(item, owner.categories, :owned, "part of #{owner.name}") if owner
@@ -187,8 +192,10 @@ module Tether
     end
 
     def placed_owner(item, by_arn)
-      owners = @relations.owners(item.arn).filter_map { |arn| by_arn[arn] }
-      owners.find { |candidate| !%i[uncategorized hidden].include?(candidate.source) }
+      owners = @relations.owners(item.arn).flat_map do |arn|
+        by_arn.fetch(arn, []).sort_by { |owner| owner.account == item.account ? 0 : 1 }
+      end
+      owners.find { |owner| !%i[uncategorized hidden].include?(owner.source) }
     end
 
     def undiscovered_state_items
@@ -264,57 +271,6 @@ module Tether
         family, revision = r["arn"].rpartition(":").values_at(0, 2)
         latest[family] = [latest[family], revision.to_i].max
       end
-    end
-
-    def state_for(resource)
-      state_by_arn.fetch(normalized_arn(resource["arn"]), []) + id_matches(resource)
-    end
-
-    def state_by_arn
-      @state_by_arn ||= @state_rows.select { |row| row["arn"] && row["type"] != EVENT_TARGET_TYPE }
-                                   .group_by { |row| normalized_arn(row["arn"]) }
-    end
-
-    def normalized_arn(arn)
-      arn.delete_suffix(":*")
-    end
-
-    def id_matches(resource)
-      return [] if resource["account"].to_s.empty?
-
-      arn = resource["arn"]
-      short_id = inventory_id(resource)
-      state_without_arns.values_at(arn, short_id).compact.flatten.uniq.select do |row|
-        id_owner(row, short_id) == resource
-      end
-    end
-
-    def state_without_arns
-      @state_without_arns ||= @state_rows.reject { |row| row["arn"] }.group_by { |row| row["resource_id"] }
-    end
-
-    def id_owner(row, short_id)
-      service = self.class.service_for_terraform_type(row["type"])
-      candidates = inventory_by_id.fetch([row["account"], service, short_id], [])
-      id = row["resource_id"]
-      return candidates.find { |resource| resource["arn"] == id } if id.start_with?("arn:")
-      return candidates.first if candidates.one?
-
-      typed = candidates.select do |resource|
-        type = resource["resource_type"].split(":").last.tr("-", "_")
-        "_#{row['type']}_".include?("_#{type}_")
-      end
-      typed.first if typed.one?
-    end
-
-    def inventory_by_id
-      @inventory_by_id ||= @inventory.group_by do |resource|
-        [resource["account"], resource["arn"].split(":")[2], inventory_id(resource)]
-      end
-    end
-
-    def inventory_id(resource)
-      normalized_arn(resource["arn"]).split(%r{[:/]}).last
     end
 
     def display_name(arn, tags)
