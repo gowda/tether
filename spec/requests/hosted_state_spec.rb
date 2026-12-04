@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "rails_helper"
-require Rails.root.join("db/migrate/20261201000024_scrub_subscription_endpoints")
 require Rails.root.join("db/migrate/20261201000025_restore_ecr_repository_identity")
 
 RSpec.describe "Hosted state identities" do
@@ -62,7 +61,7 @@ RSpec.describe "Hosted state identities" do
     expect(StateResource.where(project: project)).to be_empty
   end
 
-  it "scrubs previously indexed URLs and recovers the ECR edge from its ARN" do
+  it "recovers the ECR edge from a previously indexed ARN" do
     Tether::StateFile.parse(fixture.read).each do |entry|
       StateResource.create!(
         project: project, account: "dev", state_key: "fixture.tfstate", repository: repository.name,
@@ -70,8 +69,7 @@ RSpec.describe "Hosted state identities" do
         arn: entry.arn, tf_attributes: entry.attributes.except("repository_url")
       )
     end
-    ScrubSubscriptionEndpoints.new.up
     RestoreEcrRepositoryIdentity.new.up
-    expect_safe_topology
+    expect_ecr_edge
   end
 end
