@@ -3,6 +3,8 @@
 # Reads the last three months of cost for an account from Cost Explorer, by
 # service and by the managed_by tag.
 class CostJob < TrackedJob
+  limits_concurrency key: ->(account, *) { "cost-#{account.id}" }, duration: COLLECTION_LIMIT
+
   DIMENSIONS = { "service" => { type: "DIMENSION", key: "SERVICE" },
                  "managed_by" => { type: "TAG", key: "managed_by" } }.freeze
 

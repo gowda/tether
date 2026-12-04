@@ -4,7 +4,7 @@
 # then where each block in state is, and every commit that touched it, on
 # each environment branch.
 class CodeHistoryJob < TrackedJob
-  limits_concurrency key: ->(repository) { "history-#{repository.id}" }
+  limits_concurrency key: ->(repository) { "history-#{repository.id}" }, duration: COLLECTION_LIMIT
 
   def perform(repository)
     track do |run|

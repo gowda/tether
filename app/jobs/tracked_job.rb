@@ -5,6 +5,8 @@
 class TrackedJob < ApplicationJob
   class IndexCommitCancelled < StandardError; end
 
+  COLLECTION_LIMIT = 2.hours
+
   before_enqueue :queue_run
 
   def serialize

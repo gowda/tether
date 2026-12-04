@@ -4,7 +4,8 @@
 # account's read-only role, and records what changed outside Terraform.
 # The plan takes no lock and changes nothing.
 class DriftJob < TrackedJob
-  limits_concurrency key: ->(repository, environment) { "drift-#{repository.id}-#{environment}" }
+  limits_concurrency key: ->(repository, environment) { "drift-#{repository.id}-#{environment}" },
+                     duration: COLLECTION_LIMIT
 
   def perform(repository, environment)
     return unless Rails.configuration.x.drift_detection

@@ -3,7 +3,7 @@
 # Reads the Terraform state of a repository, from each of its sources, then
 # maps its code again so the state confirms the blocks it names.
 class StateSyncJob < TrackedJob
-  limits_concurrency key: ->(repository, **) { "state-#{repository.id}" }
+  limits_concurrency key: ->(repository, **) { "state-#{repository.id}" }, duration: COLLECTION_LIMIT
 
   def perform(repository, map_code: true)
     track do |run|

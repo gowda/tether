@@ -3,6 +3,8 @@
 # Reads health hints for an account: alarms in ALARM, ECS services running
 # fewer tasks than they want, and dead-letter queues with messages.
 class HealthJob < TrackedJob
+  limits_concurrency key: ->(account, *) { "health-#{account.id}" }, duration: COLLECTION_LIMIT
+
   def perform(account, session: AwsSession.new(account))
     track do |run|
       signals = AccountHealth.new(account, session).signals
