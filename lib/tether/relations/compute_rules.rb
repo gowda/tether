@@ -10,7 +10,7 @@ module Tether
       def ecs_service(service)
         details = service["details"] || {}
         arn = service["arn"]
-        family = details["task_definition"].to_s.split(":").first
+        family = task_family(details["task_definition"])
         own_task_definitions(arn, family)
         Array(details["registries"]).each { |registry| own(arn, registry) }
         names = ["/ecs/#{arn.split('/').last}", ("/ecs/#{family}" if family)]
@@ -22,9 +22,17 @@ module Tether
       def own_task_definitions(service_arn, family)
         return unless family
 
+        location = service_arn.split(":", 6).first(5)
         of_type("ecs:task-definition").each do |definition|
-          own(service_arn, definition["arn"]) if definition["arn"].split("/").last.split(":").first == family
+          arn = definition["arn"]
+          next unless arn.split(":", 6).first(5) == location && task_family(arn) == family
+
+          claim(service_arn, arn)
         end
+      end
+
+      def task_family(reference)
+        reference.to_s.split("/").last.to_s.split(":").first
       end
 
       def lambda_function(function)

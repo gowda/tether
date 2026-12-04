@@ -54,6 +54,20 @@ RSpec.describe Tether::Relations do
     expect(relations.root(definition)).to eq(service)
   end
 
+  it "keeps a shared task family for both services in the same AWS location only" do
+    rows.find { |resource| resource["arn"] == worker }["details"]["task_definition"] = "shop-api:7"
+    other_locations = [
+      definition.sub("111111111111", "222222222222"),
+      definition.sub("us-east-1", "us-west-2"),
+      definition.sub("arn:aws:", "arn:aws-us-gov:")
+    ]
+    rows.concat(other_locations.map { |arn| row("ecs:task-definition", arn) })
+
+    expect(relations.used_by(definition)).to contain_exactly(service, worker)
+    other_locations.each { |arn| expect(relations.used_by(arn)).to be_empty }
+    expect(other_locations & relations.owned(service)).to be_empty
+  end
+
   it "makes a security group that several services run in a shared dependency" do
     expect(relations.owner_of(shared_group)).to be_nil
     expect(relations.used_by(shared_group)).to contain_exactly(service, worker)
