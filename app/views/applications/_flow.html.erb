@@ -15,7 +15,9 @@
         <% if i.positive? %><div class="arrow"><%= node && (previous.nil? || previous[i] != node || previous[i - 1] != hops[i - 1]) ? "→" : "" %></div><% end %>
         <div class="cell">
           <% repeated = previous && previous.first(i + 1) == hops.first(i + 1) %>
-          <% if node && !repeated %>
+          <% if i == 2 && row.default_rule? && !repeated %>
+            <span class="node">Default rule</span>
+          <% elsif node && !repeated %>
             <% case node.type %>
             <% when "aws_lb_listener_rule" %>
               <%= render "applications/flow_node", project_context: project_context, topology: topology, node: node, note: "priority #{node.attributes['priority']}" %>

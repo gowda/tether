@@ -13,6 +13,11 @@ module Tether
       task_definition task_role_arn execution_role_arn log_group_name rule topic_arn queue_url schedule_expression
     ].freeze
 
+    ACTIONS = [{ "type" => true, "target_group_arn" => true,
+                 "forward" => [{ "target_group" => [{ "arn" => true }] }],
+                 "redirect" => [{ "host" => true, "status_code" => true }],
+                 "fixed_response" => [{ "status_code" => true }] }].freeze
+
     OBJECTS = {
       "dimensions" => { "HealthCheckId" => true },
       "health_check" => [{ "path" => true }],
@@ -22,10 +27,8 @@ module Tether
       "service_registries" => [{ "registry_arn" => true }],
       "event_destination" => [{ "sns_destination" => [{ "topic_arn" => true }] }],
       "metric_transformation" => [{ "namespace" => true, "name" => true }],
-      "action" => [{ "type" => true, "target_group_arn" => true,
-                     "forward" => [{ "target_group" => [{ "arn" => true }] }],
-                     "redirect" => [{ "host" => true, "status_code" => true }],
-                     "fixed_response" => [{ "status_code" => true }] }],
+      "action" => ACTIONS,
+      "default_action" => ACTIONS,
       "condition" => [{ "host_header" => [{ "values" => [true] }],
                         "http_request_method" => [{ "values" => [true] }],
                         "path_pattern" => [{ "values" => [true] }] }],

@@ -55,6 +55,10 @@ module Tether
       @nodes.values
     end
 
+    def default_target_groups(listener)
+      forward_targets(listener.attributes["default_action"]).filter_map { |arn| lookup("aws_lb_target_group", arn) }
+    end
+
     # Sections in order, each with its root nodes. Data sources that lead
     # nowhere, such as the caller identity, are left out.
     def sections
@@ -159,6 +163,9 @@ module Tether
     def link
       fold_forwarding_rules
       Relations::ALL.each { |relation| apply(relation) }
+      nodes.select { |node| node.type == "aws_lb_listener" }.each do |listener|
+        default_target_groups(listener).each { |group| connect(listener, group, "default forwards to") }
+      end
     end
 
     # A listener rule that forwards to a target group becomes a route on
@@ -166,7 +173,7 @@ module Tether
     # redirect or answer themselves stay under the listener.
     def fold_forwarding_rules
       nodes.select { |node| node.type == "aws_lb_listener_rule" }.each do |rule|
-        groups = forward_targets(rule).filter_map { |arn| lookup("aws_lb_target_group", arn) }
+        groups = forward_targets(rule.attributes["action"]).filter_map { |arn| lookup("aws_lb_target_group", arn) }
         next if groups.empty?
 
         listener = lookup("aws_lb_listener", rule.attributes["listener_arn"])
@@ -178,8 +185,8 @@ module Tether
       end
     end
 
-    def forward_targets(rule)
-      Array(rule.attributes["action"]).flat_map do |action|
+    def forward_targets(actions)
+      Array(actions).flat_map do |action|
         Relations.dig_all(action["forward"], "target_group", "arn") + [action["target_group_arn"]]
       end.compact.reject(&:empty?).uniq
     end

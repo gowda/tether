@@ -5,7 +5,11 @@
 # tasks. A hop repeats on each row it leads to; the view shows it once.
 class RequestFlow
   Hop = Struct.new(:node, :supports, keyword_init: true)
-  Row = Struct.new(:load_balancer, :listener, :rule, :target_group, :service, :tasks, keyword_init: true)
+  Row = Struct.new(:load_balancer, :listener, :rule, :target_group, :service, :tasks, keyword_init: true) do
+    def default_rule?
+      listener && target_group && rule.nil?
+    end
+  end
 
   # What hangs off each hop: the parts the view indents beneath it.
   SUPPORT_TYPES = %w[aws_security_group aws_route53_record aws_iam_role aws_cloudwatch_log_group
@@ -94,9 +98,18 @@ class RequestFlow
 
   # Each rule with the target group it forwards to, in priority order.
   def rules_of(listener)
-    groups, others = listener.children.partition { |edge| edge.node.type == "aws_lb_target_group" }
-    pairs = groups.flat_map { |edge| edge.node.routes.map { |rule| [rule, edge.node] } } +
-            others.select { |edge| edge.node.type == "aws_lb_listener_rule" }.map { |edge| [edge.node, nil] }
-    pairs.sort_by { |rule, _| rule.attributes["priority"].to_i }
+    pairs = listener.children.flat_map { |edge| rule_pairs(edge.node, listener) }
+    pairs.sort_by { |rule, _| rule.attributes["priority"].to_i } +
+      topology.default_target_groups(listener).map { |group| [nil, group] }
+  end
+
+  def rule_pairs(node, listener)
+    case node.type
+    when "aws_lb_target_group"
+      node.routes.filter_map { |rule| [rule, node] if rule.attributes["listener_arn"] == listener.arn }
+    when "aws_lb_listener_rule"
+      [[node, nil]]
+    else []
+    end
   end
 end
