@@ -67,6 +67,18 @@ for the running tasks of every cluster it finds (`ecs:ListTasks` and
 view puts each task on that service's card. A task is a snapshot from the
 moment of discovery: tasks come and go with deployments and scaling.
 
+On the `ecs:cluster` row, set `details.tasks_listed` to true only when the
+file contains every running task of the cluster. With this field set, a
+service without tasks shows 0. Without it, the view leaves the count blank
+because the count is unknown.
+
+## Load balancer target groups
+
+A load balancer can carry `details.target_group_services`, a JSON object
+that maps each target group ARN to a list of ECS service ARNs. Use an empty
+list for a target group with no ECS services. Tether uses these lists to
+draw each service under the target group that sends it traffic.
+
 ## Rules
 
 - A file lists one account. Load one file per account.
