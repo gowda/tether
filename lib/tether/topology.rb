@@ -4,6 +4,7 @@ require_relative "topology/node"
 require_relative "topology/relations"
 require_relative "topology/describe"
 require_relative "topology/short_names"
+require_relative "topology/tasks"
 
 module Tether
   # The resources of one repository and environment as a flow: where traffic
@@ -31,14 +32,16 @@ module Tether
 
     include Describe
     include ShortNames
+    include Tasks
 
     # rows: state rows of one repository and environment, data sources
     # included, each with parsed attributes. owners: maps an ARN or an id to
     # the repository that manages it, for resources from other repositories.
     # tasks: running ECS tasks from discovery, each with its details.
-    def initialize(rows, owners: {}, tasks: [])
+    def initialize(rows, owners: {}, tasks: [], discovered_accounts: [])
       @owners = owners
       @tasks = tasks
+      @discovered_accounts = discovered_accounts.to_set
       @repository = rows.first&.fetch("repository", nil)
       @environment = rows.first&.fetch("environment", nil)
       @nodes = {}
@@ -50,22 +53,6 @@ module Tether
 
     def nodes
       @nodes.values
-    end
-
-    def tasks_loaded?
-      @tasks.any?
-    end
-
-    # The running tasks an ECS service started, from the last discovery.
-    def tasks(node)
-      return [] unless node.type == "aws_ecs_service"
-
-      cluster = node.attributes["cluster"].to_s.split("/").last
-      @tasks.select do |task|
-        details = task["details"] || {}
-        details["group"] == "service:#{node.attributes['name']}" &&
-          details["cluster_arn"].to_s.split("/").last == cluster
-      end
     end
 
     # Sections in order, each with its root nodes. Data sources that lead

@@ -34,7 +34,7 @@
       <% end %>
       <div class="arrow"><%= row.service ? "→" : "" %></div>
       <div class="cell">
-        <% if row.service && topology.tasks_loaded? && (previous.nil? || previous[4] != row.service) %>
+        <% if row.service && topology.tasks_loaded?(row.service) && (previous.nil? || previous[4] != row.service) %>
           <% tasks = flow.tasks(row.service) %>
           <div class="node <%= 'warn' if flow.short_of_desired?(row.service) %>" title="<%= tasks.map { |t| t['arn'] }.join("\n") %>">
             <%= aws_icon(type: "aws_ecs_task_definition") %>
@@ -53,7 +53,7 @@
   <div class="grid-cards">
     <% flow.workers.each do |service| %>
       <div class="cell stack-tight">
-        <%= render "applications/flow_node", project_context: project_context, topology: topology, node: service, warn: flow.short_of_desired?(service), note: topology.tasks_loaded? ? "#{flow.tasks(service).size} of #{flow.desired(service)} tasks running" : nil %>
+        <%= render "applications/flow_node", project_context: project_context, topology: topology, node: service, warn: flow.short_of_desired?(service), note: topology.tasks_loaded?(service) ? "#{flow.tasks(service).size} of #{flow.desired(service)} tasks running" : nil %>
         <% flow.supports(service).each do |edge| %><%= render "applications/flow_support", project_context: project_context, topology: topology, edge: edge %><% end %>
       </div>
     <% end %>

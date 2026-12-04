@@ -51,7 +51,7 @@ class RequestFlow
   end
 
   def short_of_desired?(service)
-    topology.tasks_loaded? && desired(service) && tasks(service).size < desired(service)
+    topology.tasks_loaded?(service) && desired(service) && tasks(service).size < desired(service)
   end
 
   private

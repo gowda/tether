@@ -68,14 +68,23 @@ RSpec.describe Tether::Topology do
                              "aws_lb_listener_rule.old_host" => "old.example.com")
   end
 
-  it "finds the running tasks of a service by its cluster and name" do
-    task = { "arn" => "arn:aws:ecs:us-east-1:111111111111:task/main/abc",
-             "details" => { "group" => "service:shop-web",
-                            "cluster_arn" => "arn:aws:ecs:us-east-1:111111111111:cluster/main" } }
-    other = { "arn" => "t2", "details" => { "group" => "service:shop-web", "cluster_arn" => "x:cluster/other" } }
-    with_tasks = described_class.new(rows, tasks: [task, other])
-    service = with_tasks.nodes.find { |node| node.type == "aws_ecs_service" }
-    expect(with_tasks.tasks(service)).to eq([task])
+  it "separates identical ECS names by account and region and distinguishes zero tasks from no discovery" do
+    scopes = %w[us-east-1:111111111111 us-east-1:222222222222 us-west-2:111111111111 us-east-1:333333333333]
+    services = scopes.map do |scope|
+      { "type" => "aws_ecs_service", "address" => scope,
+        "attributes" => { "arn" => "arn:aws:ecs:#{scope}:service/main/shop-web", "name" => "shop-web" } }
+    end
+    tasks = scopes.first(3).map do |scope|
+      { "arn" => "arn:aws:ecs:#{scope}:task/main/fixture",
+        "details" => { "group" => "service:shop-web", "cluster_arn" => "arn:aws:ecs:#{scope}:cluster/main" } }
+    end
+    topology = described_class.new(services, tasks: tasks, discovered_accounts: %w[111111111111 222222222222])
+    expect(topology.nodes.map { |node| topology.tasks(node) }).to eq(tasks.map { |task| [task] } + [[]])
+    expect(topology.nodes.map { |node| topology.tasks_loaded?(node) }).to eq([true, true, true, false])
+
+    without_tasks = described_class.new(services, discovered_accounts: ["111111111111"])
+    expect(without_tasks.tasks_loaded?(without_tasks.nodes.first)).to be(true)
+    expect(without_tasks.tasks(without_tasks.nodes.first)).to be_empty
   end
 
   it "puts what nothing leads to under Other and counts every managed resource once" do

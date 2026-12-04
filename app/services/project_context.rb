@@ -112,7 +112,13 @@ class ProjectContext
     rows = store.state_rows(include_data: true).select do |r|
       r["repository"] == repository && r["environment"] == environment
     end
-    Tether::Topology.new(rows, owners: owners_index, tasks: tasks)
+    Tether::Topology.new(rows, owners: owners_index, tasks: tasks, discovered_accounts: discovered_accounts)
+  end
+
+  def discovered_accounts
+    @discovered_accounts ||= project.aws_accounts.flat_map do |account|
+      store.meta("discovery:#{account.account_id}") ? [account.slug, account.account_id] : []
+    end
   end
 
   def tasks

@@ -20,7 +20,11 @@ class ApplicationsController < ApplicationController
   def load_flow
     @topology = project_context.topology(@repository&.name || @name, current_environment)
     if @topology.nodes.empty?
-      @topology = DiscoveryTopology.new(project_context.store.inventory, @items, tasks: project_context.tasks).build
+      @topology = DiscoveryTopology.new(
+        project_context.store.inventory, @items,
+        tasks: project_context.tasks,
+        discovered_accounts: project_context.discovered_accounts
+      ).build
     end
     @flow = RequestFlow.new(@topology)
     @summary = ProjectSummary.new(project_context, environment: current_environment).application(@name)

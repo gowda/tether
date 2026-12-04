@@ -5,7 +5,7 @@ module Tether
     # The running tasks of an ECS service, as discovery last saw them.
     module Tasks
       def tasks_html(topology, service)
-        return "" unless service.type == "aws_ecs_service" && topology.tasks_loaded?
+        return "" unless service.type == "aws_ecs_service" && topology.tasks_loaded?(service)
 
         tasks = topology.tasks(service).sort_by { |task| task["details"]["started_at"].to_s }
         label = %(<div class="edge">running tasks · #{tasks.size}#{desired_warning(service, tasks)}</div>)
