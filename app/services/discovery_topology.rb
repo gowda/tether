@@ -117,7 +117,10 @@ class DiscoveryTopology
 
   def connect(topology)
     nodes = topology.nodes.index_by(&:arn)
-    nodes.each_value { |node| node.mode = "discovered" }
+    nodes.each_value do |node|
+      node.mode = "discovered"
+      node.rows.clear
+    end
     @links.each do |from, to, label|
       parent, child = nodes.values_at(from, to)
       parent.children << Tether::Topology::Edge.new(child, label)

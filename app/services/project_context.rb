@@ -100,13 +100,23 @@ class ProjectContext
   end
 
   def item_for_node(node)
-    return find_item(node.arn) if node.arn.to_s.start_with?("arn:")
+    return find_item(node.arn) if node.rows.empty?
 
-    row = node.rows.first
-    return unless row
+    node.rows.each do |row|
+      item = items_by_state_row[state_row_identity(row)]
+      return item if item
+    end
+    nil
+  end
 
-    @items_by_key ||= items.index_by(&:key)
-    @items_by_key[Tether::Catalog::Item.state_key(row)]
+  def items_by_state_row
+    @items_by_state_row ||= items.each_with_object({}) do |item, index|
+      item.state.each { |row| index[state_row_identity(row)] = item }
+    end
+  end
+
+  def state_row_identity(row)
+    row.values_at("repository", "account", "environment", "address")
   end
 
   def items_by_arn
