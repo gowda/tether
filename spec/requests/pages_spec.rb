@@ -207,18 +207,33 @@ RSpec.describe "Pages" do
   end
 
   it "puts a copy button on the role setup code" do
+    allow(RoleSetup).to receive(:trusted_principal).and_return("arn:aws:iam::222222222222:role/fixture-tether")
     get account_path(account)
     expect(response.body).to include(%(data-controller="copy"))
     expect(response.body).to include(%(data-action="copy#copy"))
   end
 
   it "downloads a template with the account's values and no parameters" do
+    allow(RoleSetup).to receive(:trusted_principal).and_return("arn:aws:iam::222222222222:role/fixture-tether")
     get cloudformation_account_path(account)
     template = response.body
     expect(template).not_to include("Parameters:")
     expect(template).not_to include("!Ref")
     expect(template).to include(%(sts:ExternalId: "#{account.external_id}"))
     expect(template).to include("AWS: \"#{RoleSetup.new(account).trusted_principal}\"")
+  end
+
+  it "hides role setup artifacts and redirects template downloads without a trusted principal" do
+    allow(RoleSetup).to receive(:trusted_principal).and_return(nil)
+    %w[terraform cloudformation manual].each do |setup|
+      get account_path(account, setup: setup)
+      expect(response.body).to include("Set TETHER_TRUSTED_PRINCIPAL")
+      expect(response.body).not_to include("Download template", "quick-create", "assume_role_policy", "sts:AssumeRole")
+    end
+
+    get cloudformation_account_path(account)
+    expect(response).to redirect_to(account_path(account))
+    expect(flash[:alert]).to eq(RoleSetup::MISSING_PRINCIPAL)
   end
 
   {

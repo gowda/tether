@@ -15,31 +15,32 @@
   <h2>1. Create the read-only role</h2>
   <p>Create a role named <code class="strong"><%= AwsAccount::ROLE_NAME %></code> in account <%= @account.account_id %>. It trusts Tether's role and only with the external ID <code class="strong"><%= @account.external_id %></code>.</p>
   <% if @role_setup.trusted_principal.blank? %>
-    <div class="notice alert">TETHER_TRUSTED_PRINCIPAL is not set on this Tether, so the trust policy below has no principal yet.</div>
-  <% end %>
-  <div class="tabs" role="tablist">
-    <% { "terraform" => "Terraform", "cloudformation" => "CloudFormation", "manual" => "Manual steps" }.each do |key, label| %>
-      <%= link_to label, account_path(@account, setup: key), "aria-selected": ((params[:setup] || "terraform") == key).to_s %>
-    <% end %>
-  </div>
-  <% case params[:setup] %>
-  <% when "cloudformation" %>
-    <% if (url = @role_setup.quick_create_url) %>
-      <p>Opens the stack in the AWS console of this account with everything filled in. Or download the template and create the stack from it.</p>
-      <div class="row">
-        <%= link_to "Open quick-create in the AWS console ↗", url, class: "btn btn-dark", target: "_blank", rel: "noopener" %>
-        <%= link_to "Download template", cloudformation_account_path(@account), class: "btn" %>
-      </div>
-    <% else %>
-      <p>Download the template and create a stack from it in this account. It already holds Tether's role and this account's external ID.</p>
-      <div class="row"><%= link_to "Download template", cloudformation_account_path(@account), class: "btn" %></div>
-    <% end %>
-  <% when "manual" %>
-    <ol><% @role_setup.manual_steps.each do |step| %><li><%= step %></li><% end %></ol>
-    <%= render "shared/code_block", text: @role_setup.trust_policy %>
+    <div class="notice alert"><%= RoleSetup::MISSING_PRINCIPAL %></div>
   <% else %>
-    <p>Add this to the Terraform of the account and merge it through your pipeline.</p>
-    <%= render "shared/code_block", text: @role_setup.terraform %>
+    <div class="tabs" role="tablist">
+      <% { "terraform" => "Terraform", "cloudformation" => "CloudFormation", "manual" => "Manual steps" }.each do |key, label| %>
+        <%= link_to label, account_path(@account, setup: key), "aria-selected": ((params[:setup] || "terraform") == key).to_s %>
+      <% end %>
+    </div>
+    <% case params[:setup] %>
+    <% when "cloudformation" %>
+      <% if (url = @role_setup.quick_create_url) %>
+        <p>Opens the stack in the AWS console of this account with everything filled in. Or download the template and create the stack from it.</p>
+        <div class="row">
+          <%= link_to "Open quick-create in the AWS console ↗", url, class: "btn btn-dark", target: "_blank", rel: "noopener" %>
+          <%= link_to "Download template", cloudformation_account_path(@account), class: "btn" %>
+        </div>
+      <% else %>
+        <p>Download the template and create a stack from it in this account. It already holds Tether's role and this account's external ID.</p>
+        <div class="row"><%= link_to "Download template", cloudformation_account_path(@account), class: "btn" %></div>
+      <% end %>
+    <% when "manual" %>
+      <ol><% @role_setup.manual_steps.each do |step| %><li><%= step %></li><% end %></ol>
+      <%= render "shared/code_block", text: @role_setup.trust_policy %>
+    <% else %>
+      <p>Add this to the Terraform of the account and merge it through your pipeline.</p>
+      <%= render "shared/code_block", text: @role_setup.terraform %>
+    <% end %>
   <% end %>
 </section>
 

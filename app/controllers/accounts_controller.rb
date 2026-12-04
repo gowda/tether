@@ -58,8 +58,11 @@ class AccountsController < ApplicationController
   end
 
   def cloudformation
-    send_data RoleSetup.new(@account).cloudformation, filename: "tether-read-only-#{@account.slug}.yml",
-                                                      type: "text/yaml", disposition: "attachment"
+    template = RoleSetup.new(@account).cloudformation
+    return redirect_to(account_path(@account), alert: RoleSetup::MISSING_PRINCIPAL) unless template
+
+    send_data template, filename: "tether-read-only-#{@account.slug}.yml",
+                        type: "text/yaml", disposition: "attachment"
   end
 
   private
