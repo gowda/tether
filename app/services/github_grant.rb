@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class GithubGrant
+  class StaleAuthorization < StandardError; end
+
   def self.revoke(installation_id, repository_ids: nil)
     project = GithubInstallation.find_by(installation_id: installation_id)&.project
     new(project).revoke(installation_id, repository_ids: repository_ids) if project
@@ -10,10 +12,15 @@ class GithubGrant
     @project = project
   end
 
-  def replace!(**attributes)
+  def replace!(expected_grant_id: nil, **attributes)
     SourceLock.synchronize(@project.id) do
       @project.with_lock do
-        @project.github_installation&.destroy!
+        current = @project.github_installation
+        if expected_grant_id && current&.id != expected_grant_id
+          raise StaleAuthorization, "The GitHub grant changed. Start again from Repositories in Tether."
+        end
+
+        current&.destroy!
         grant = @project.create_github_installation!(**attributes)
         reconcile(grant)
       end

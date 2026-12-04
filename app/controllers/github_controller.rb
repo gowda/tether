@@ -7,21 +7,20 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
   skip_forgery_protection only: :webhook
 
   def setup
-    project, return_to, authorized_installation = GithubApp.install_state(params[:state])
+    project, return_to, authorized_installation, grant_id = GithubApp.install_state(params[:state])
     unless project
       return render(plain: "This install link has expired. Start again from Repositories in Tether.",
                     status: :bad_request)
     end
 
-    github = GithubApp.new
     installation_id = authorized_installation || params.expect(:installation_id)
-    token = github.user_token(params.expect(:code))
-    unless github.user_can_see?(installation_id, token)
+    unless attach_installation?(project, installation_id, grant_id)
       return render(plain: "GitHub did not confirm that you can see this installation.", status: :forbidden)
     end
 
-    attach_installation(project, github, installation_id, token)
     redirect_to project.workspace.url(return_to), allow_other_host: true
+  rescue GithubGrant::StaleAuthorization => e
+    render plain: e.message, status: :conflict
   rescue ActiveRecord::RecordNotUnique
     installation_conflict
   rescue ActiveRecord::RecordInvalid => e
@@ -51,11 +50,18 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
     end
   end
 
-  def attach_installation(project, github, installation_id, token)
+  def attach_installation?(project, installation_id, grant_id)
+    github = GithubApp.new
+    token = github.user_token(params.expect(:code))
+    return false unless github.user_can_see?(installation_id, token)
+
     account = github.installation(installation_id).fetch("account")
     repository_ids = github.user_repository_ids(installation_id, token)
-    GithubGrant.new(project).replace!(installation_id: installation_id, account_login: account["login"],
-                                      account_type: account["type"], repository_ids: repository_ids)
+    GithubGrant.new(project).replace!(
+      expected_grant_id: grant_id, installation_id: installation_id, account_login: account["login"],
+      account_type: account["type"], repository_ids: repository_ids
+    )
+    true
   end
 
   def installation_conflict

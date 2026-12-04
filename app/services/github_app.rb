@@ -27,7 +27,8 @@ class GithubApp
 
   def self.reauthorize_url(project, grant, return_to: "/repositories")
     state = Rails.application.message_verifier(STATE_PURPOSE).generate(
-      { "project" => project.id, "return_to" => return_to, "installation" => grant.installation_id },
+      { "project" => project.id, "return_to" => return_to, "installation" => grant.installation_id,
+        "grant_id" => grant.id },
       expires_in: 15.minutes
     )
     query = { client_id: ENV.fetch("GITHUB_APP_CLIENT_ID"), state: state,
@@ -43,7 +44,7 @@ class GithubApp
 
     path = data["return_to"].to_s
     result = [project, path.match?(%r{\A/(?![/\\])}) ? path : "/repositories"]
-    result << data["installation"] if data["installation"]
+    result.push(data["installation"], data.fetch("grant_id", 0)) if data["installation"]
     result
   end
 

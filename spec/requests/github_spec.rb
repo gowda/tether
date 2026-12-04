@@ -143,6 +143,24 @@ RSpec.describe "GitHub connection" do
     expect(Repository.exists?(remove.id)).to be(false)
   end
 
+  it "rejects reauthorization started before the current grant was installed" do
+    previous = install
+    url = GithubApp.reauthorize_url(project, previous)
+    state = URI.decode_www_form(URI(url).query).to_h.fetch("state")
+    GithubGrant.new(project).replace!(installation_id: 100, account_login: "new", account_type: "User")
+    current = project.reload.github_installation
+    allow(github).to receive(:user_token).with("late").and_return("old-token")
+    allow(github).to receive(:user_can_see?).with(99, "old-token").and_return(true)
+    allow(github).to receive(:user_repository_ids).with(99, "old-token").and_return([11])
+    allow(github).to receive(:installation).with(99).and_return("account" => { "login" => "acme", "type" => "User" })
+
+    host! "localhost"
+    get github_setup_path(state: state, code: "late")
+    expect(response).to have_http_status(:conflict)
+    expect(response.body).to include("Start again")
+    expect(project.reload.github_installation).to eq(current)
+  end
+
   it "keeps the previous grant if another workspace owns the replacement" do
     previous = install
     other = create_tenant(slug: "other").last
