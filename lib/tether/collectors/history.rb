@@ -24,7 +24,9 @@ module Tether
 
           revision = git(repository.path, "rev-parse", branch).strip
           located = locations(repository, revision, addresses)
-          rows = located.flat_map { |address, location| commits(repository, branch, address, location) }
+          rows = located.flat_map do |address, location|
+            commits(repository.path, revision, location, branch: branch, address: address)
+          end
           @store.replace_history(repository.name, environment, rows)
           @store.replace_blocks(repository.name, environment, block_rows(branch, revision, located))
           Result.new(environment: environment, branch: branch, addresses: addresses.size, located: located.size)
@@ -59,20 +61,15 @@ module Tether
         end
       end
 
-      def commits(repository, branch, block_address, location)
-        log(repository.path, branch, location).map do |commit|
-          commit.merge(branch: branch, block_address: block_address)
-        end
-      end
-
-      def log(path, branch, location)
+      def commits(path, revision, location, branch:, address:)
         range = "#{location.first_line},#{location.last_line}:#{location.path}"
-        output = git(path, "log", "--format=#{MARKER}%H%x1f%aI%x1f%an%x1f%s", "-L", range, branch)
+        output = git(path, "log", "--format=#{MARKER}%H%x1f%aI%x1f%an%x1f%s", "-L", range, revision)
         output.each_line.filter_map do |line|
           next unless line.start_with?(MARKER)
 
           sha, authored_at, author, subject = line.delete_prefix(MARKER).chomp.split("\x1f", 4)
-          { sha: sha, authored_at: authored_at, author: author, subject: subject.to_s }
+          { sha: sha, authored_at: authored_at, author: author, subject: subject.to_s,
+            branch: branch, block_address: address }
         end
       end
 

@@ -124,6 +124,27 @@ RSpec.describe Tether::Collectors::History do
     expect(Tether::TerraformCode::Source).to have_received(:new).with("infra/main.tf", anything).twice
   end
 
+  it "reads line history from the captured revision when the branch moves during collection" do
+    revision = git("rev-parse", "develop").strip
+    history = described_class.new(store: store)
+    moved = false
+    allow(history).to receive(:locate).and_wrap_original do |locate, *args|
+      location = locate.call(*args)
+      unless moved
+        file = File.join(repo, "infra/main.tf")
+        commit("infra/main.tf", "# Inserted line\n#{File.read(file)}", "Move the queue", "2026-04-01")
+        moved = true
+      end
+      location
+    end
+
+    history.collect(repository)
+
+    owner = store.owners("arn:aws:sqs:us-east-1:111111111111:shop-orders").first
+    expect(owner["last_modified"]).to include("sha" => revision, "subject" => "Keep orders for four days")
+    expect(owner["block"]).to include("sha" => revision, "branch" => "develop")
+  end
+
   it "keeps each block's place and code on the branch, for links and the view" do
     described_class.new(store: store).collect(repository)
     block = store.owners("sg-0abc").first["block"]
