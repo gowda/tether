@@ -4,6 +4,7 @@
 # and the outcome.
 class TrackedJob < ApplicationJob
   class IndexCommitCancelled < StandardError; end
+  class CollectionInputsChanged < IndexCommitCancelled; end
 
   COLLECTION_LIMIT = 2.hours
 
@@ -37,13 +38,16 @@ class TrackedJob < ApplicationJob
       found || runs.create!
     end
     run&.run(&)
+  rescue CollectionInputsChanged
+    with_source { self.class.perform_later(*arguments) }
+    nil
   rescue IndexCommitCancelled
     nil
   end
 
   def commit_source
     committed = with_source do |current|
-      raise IndexCommitCancelled, "A source changed during collection" unless @collection_inputs.unchanged?(current)
+      raise CollectionInputsChanged, "A source changed during collection" unless @collection_inputs.unchanged?(current)
 
       yield
       true

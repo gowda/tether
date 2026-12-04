@@ -43,15 +43,17 @@ RSpec.describe CostJob do
     expect(CostLine.where(project: account.project).count).to eq(2)
   end
 
-  it "cancels the snapshot if the account region changes during collection" do
+  it "requeues collection if the account region changes during the run" do
     client.stub_responses(:get_cost_and_usage, lambda do |_|
       AwsAccount.find(account.id).update!(region: "us-west-2")
       page("S3")
     end)
-    described_class.perform_now(account, session: session)
+    allow(AwsSession).to receive(:new).with(account).and_return(session)
+    expect { described_class.perform_now(account) }.to have_enqueued_job(described_class).with(account)
 
     expect(CostLine.where(project: account.project)).to be_empty
-    expect(SyncRun.latest(account.project, "cost", account.slug).error).to include("source changed")
+
+    expect(SyncRun.latest_finished(account.project, "cost", account.slug).error).to include("source changed")
   end
 
   it "keeps the previous snapshot if a later page fails" do

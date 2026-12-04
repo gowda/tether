@@ -2,7 +2,7 @@
 
 class CollectionInputs
   ACCOUNT_FIELDS = %i[account_id role_arn external_id region resource_explorer_view_arn].freeze
-  REPOSITORY_FIELDS = %i[github_id default_branch branches terraform_dir local_path].freeze
+  REPOSITORY_FIELDS = %i[name github_id default_branch branches terraform_dir local_path].freeze
 
   def initialize(source)
     @source_values = values(source)
