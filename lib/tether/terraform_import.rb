@@ -49,12 +49,16 @@ module Tether
       iam:policy secretsmanager:secret sns:topic
     ].freeze
 
+    RESOURCE_PREFIXES = {
+      "ecr:repository" => "repository/", "events:rule" => "rule/", "ecs:service" => "service/"
+    }.freeze
+
     def self.supported?(resource_type)
       TYPES.key?(resource_type)
     end
 
     def initialize
-      @names = Hash.new(0)
+      @names = Hash.new { |types, type| types[type] = Set.new }
     end
 
     # Returns a Block, or nil when the type is unsupported.
@@ -74,7 +78,9 @@ module Tether
       return arn if ARN_IDS.include?(type)
       return sqs_url(arn) if type == "sqs:queue"
       return arn.split(":log-group:").last.delete_suffix(":*") if type == "logs:log-group"
-      return arn.split("service/").last if type == "ecs:service"
+
+      prefix = RESOURCE_PREFIXES[type]
+      return arn.split(":", 6).last.delete_prefix(prefix) if prefix
       return arn.split(":alarm:").last if type == "cloudwatch:alarm"
 
       arn.split(%r{[:/]}).last
@@ -93,9 +99,13 @@ module Tether
     end
 
     def unique_name(type, name)
-      @names[[type, name]] += 1
-      count = @names[[type, name]]
-      count == 1 ? name : "#{name}_#{count}"
+      used = @names[type]
+      return name if used.add?(name)
+
+      2.step do |number|
+        candidate = "#{name}_#{number}"
+        return candidate if used.add?(candidate)
+      end
     end
   end
 end

@@ -22,6 +22,9 @@ RSpec.describe Tether::TerraformImport do
       ["arn:aws:sns:us-east-1:1:alerts", "sns:topic"] => "arn:aws:sns:us-east-1:1:alerts",
       ["arn:aws:logs:us-east-1:1:log-group:/ecs/shop-web:*", "logs:log-group"] => "/ecs/shop-web",
       ["arn:aws:ecs:us-east-1:1:service/main/shop-web", "ecs:service"] => "main/shop-web",
+      ["arn:aws:ecs:us-east-1:1:service/fixture-service/shop-web", "ecs:service"] => "fixture-service/shop-web",
+      ["arn:aws:ecr:us-east-1:1:repository/team/api", "ecr:repository"] => "team/api",
+      ["arn:aws:events:us-east-1:1:rule/fixture-bus/route", "events:rule"] => "fixture-bus/route",
       ["arn:aws:iam::1:role/service/shop-task", "iam:role"] => "shop-task",
       ["arn:aws:cloudwatch:us-east-1:1:alarm:shop-5xx", "cloudwatch:alarm"] => "shop-5xx"
     }.each do |(arn, type), id|
@@ -32,7 +35,8 @@ RSpec.describe Tether::TerraformImport do
   it "names the block from the Name tag and keeps names unique" do
     first = block("arn:aws:ec2:us-east-1:1:security-group/sg-1", "ec2:security-group", "Name" => "Web SG")
     second = block("arn:aws:ec2:us-east-1:1:security-group/sg-2", "ec2:security-group", "Name" => "web sg")
-    expect([first.name, second.name]).to eq(%w[web_sg web_sg_2])
+    third = block("arn:aws:ec2:us-east-1:1:security-group/sg-3", "ec2:security-group", "Name" => "Web SG 2")
+    expect([first.name, second.name, third.name]).to eq(%w[web_sg web_sg_2 web_sg_2_2])
   end
 
   it "returns nil for a type it cannot import yet" do
