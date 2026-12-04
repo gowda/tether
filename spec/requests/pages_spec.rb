@@ -150,6 +150,13 @@ RSpec.describe "Pages" do
       expect(response.parsed_body.at_css("#environment-selector option[selected]")["value"]).to eq("production")
     end
 
+    it "offers the environment of a state source that has not been read" do
+      repository.state_sources.create!(aws_account: account, environment: "waiting",
+                                       bucket: "fixture-state", object_key: "fixture.tfstate")
+      get repository_state_sources_path(repository), params: { env: "waiting" }
+      expect(response.parsed_body.at_css("#environment-selector option[selected]")["value"]).to eq("waiting")
+    end
+
     it "keeps an S3 location to read through the account's role" do
       post repository_state_sources_path(repository),
            params: { state_source: { environment: "uat", bucket: "acme-state", object_key: "/uat/flow.tfstate" } },

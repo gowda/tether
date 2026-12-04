@@ -42,9 +42,10 @@ class ApplicationController < ActionController::Base
                          current_workspace.projects.create!(name: "Default")
   end
 
-  # Environments come from Terraform state and repository branches.
+  # Environments come from Terraform state, state sources and repository branches.
   def environments
     @environments ||= (StateResource.where(project: current_project).distinct.pluck(:environment) +
+                       StateSource.where(repository: current_project.repositories).distinct.pluck(:environment) +
                        current_project.repositories.flat_map { |repository| repository.branches.keys }).uniq.sort
   end
 
