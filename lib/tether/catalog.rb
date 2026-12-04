@@ -227,34 +227,54 @@ module Tether
     end
 
     def state_for(resource)
-      exact = state_by_arn.fetch(resource["arn"], [])
-      fallback = state_by_id(resource)
-      return fallback if exact.empty?
-
-      exact + fallback.reject { |row| row["arn"] }
+      arn = resource["arn"]
+      state_by_arn.fetch(normalized_arn(arn), []) + id_matches(resource)
     end
 
     def state_by_arn
-      @state_by_arn ||= @state_rows.select { |r| r["arn"] }.group_by { |r| r["arn"] }
+      @state_by_arn ||= @state_rows.select { |row| row["arn"] }.group_by { |row| normalized_arn(row["arn"]) }
     end
 
-    def state_by_id(resource)
-      account = resource["account"]
-      return [] if account.to_s.empty?
+    def normalized_arn(arn)
+      arn.delete_suffix(":*")
+    end
+
+    def id_matches(resource)
+      return [] if resource["account"].to_s.empty?
 
       arn = resource["arn"]
-      @ids ||= @state_rows.select { |row| row["resource_id"] }.group_by { |row| row["resource_id"] }
-      candidates = @ids.fetch(arn, []) + @ids.fetch(arn.split(%r{[:/]}).last, [])
-      candidates.uniq.select { |row| fallback_match?(row, arn, account) }
+      short_id = inventory_id(resource)
+      state_without_arns.values_at(arn, short_id).compact.flatten.uniq.select do |row|
+        id_owner(row, short_id) == resource
+      end
     end
 
-    def fallback_match?(row, arn, account)
-      return false unless row["account"] == account
+    def state_without_arns
+      @state_without_arns ||= @state_rows.reject { |row| row["arn"] }.group_by { |row| row["resource_id"] }
+    end
 
-      zone = arn.split(":").values_at(1, 3, 4)
-      return false if row["arn"] && row["arn"].split(":").values_at(1, 3, 4) != zone
+    def id_owner(row, short_id)
+      service = self.class.service_for_terraform_type(row["type"])
+      candidates = inventory_by_id.fetch([row["account"], service, short_id], [])
+      id = row["resource_id"]
+      return candidates.find { |resource| resource["arn"] == id } if id.start_with?("arn:")
+      return candidates.first if candidates.one?
 
-      self.class.service_for_terraform_type(row["type"]) == arn.split(":")[2]
+      typed = candidates.select do |resource|
+        type = resource["resource_type"].split(":").last.tr("-", "_")
+        "_#{row['type']}_".include?("_#{type}_")
+      end
+      typed.first if typed.one?
+    end
+
+    def inventory_by_id
+      @inventory_by_id ||= @inventory.group_by do |resource|
+        [resource["account"], resource["arn"].split(":")[2], inventory_id(resource)]
+      end
+    end
+
+    def inventory_id(resource)
+      normalized_arn(resource["arn"]).split(%r{[:/]}).last
     end
 
     def display_name(arn, tags)

@@ -56,6 +56,25 @@ RSpec.describe Tether::Catalog do
     expect(found.fetch(fallback).state.map { |row| row["address"] }).to eq(["aws_security_group.fallback"])
   end
 
+  it "assigns ARN-less IAM state to the matching resource type" do
+    prefix = "arn:aws:iam::111111111111:"
+    inventory = %w[user role].map do |type|
+      { arn: "#{prefix}#{type}/worker", resource_type: "iam:#{type}", service: "iam" }
+    end
+    store.replace_inventory("develop", inventory)
+    base = { repository: "iam", environment: "develop", resource_id: "worker" }
+    store.replace_state("develop", "iam.tfstate", [
+                          base.merge(address: "aws_iam_user_login_profile.worker", type: "aws_iam_user_login_profile"),
+                          base.merge(address: "role.worker", type: "aws_iam_role", arn: "#{prefix}role/worker:*"),
+                          base.merge(address: "policy.worker", type: "aws_iam_policy", arn: "#{prefix}policy/worker")
+                        ])
+
+    found = catalog.items.select(&:discovered).to_h { |item| [item.arn, item] }
+    user, role = found.values_at("#{prefix}user/worker", "#{prefix}role/worker")
+    expect(user.state.map { |row| row["type"] }).to eq(["aws_iam_user_login_profile"])
+    expect(role.state.map { |row| row["type"] }).to eq(["aws_iam_role"])
+  end
+
   it "joins an S3 bucket's ARN-less parts only within its own account" do
     bucket = "fixture-bucket"
     arn = "arn:aws:s3:::#{bucket}"
