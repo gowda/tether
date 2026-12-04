@@ -128,6 +128,28 @@ RSpec.describe "Pages" do
       expect(repository.state_sources.count).to eq(1)
     end
 
+    it "suggests existing environments, accepts a new one, and switches environments on the current page" do
+      post repository_state_sources_path(repository),
+           params: { state_source: { file: flow_file, environment: "uat" } }, headers: turbo
+      get repository_state_sources_path(repository)
+      input = response.parsed_body.at_css('input[name="state_source[environment]"][list]')
+      expect(input).to be_present
+      expect(response.parsed_body.at_css("datalist##{input['list']} option[value=uat]")).to be_present
+
+      post repository_state_sources_path(repository),
+           params: { state_source: { file: flow_file, environment: "production" } }, headers: turbo
+      expect(repository.state_sources.pluck(:environment)).to contain_exactly("uat", "production")
+
+      get application_path(repository.name, tab: "events", env: "uat")
+      selector = response.parsed_body.at_css("#environment-selector")
+      expect(selector["action"]).to eq(application_path(repository.name))
+      expect(selector.at_css('input[name="tab"]')["value"]).to eq("events")
+      expect(selector.at_css("option[selected]")["value"]).to eq("uat")
+
+      get selector["action"], params: { tab: "events", env: "production" }
+      expect(response.parsed_body.at_css("#environment-selector option[selected]")["value"]).to eq("production")
+    end
+
     it "keeps an S3 location to read through the account's role" do
       post repository_state_sources_path(repository),
            params: { state_source: { environment: "uat", bucket: "acme-state", object_key: "/uat/flow.tfstate" } },

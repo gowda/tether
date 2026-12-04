@@ -34,11 +34,10 @@
                 id: "state_source_form_#{sources.maximum(:updated_at).to_i}", class: "panel" do |f| %>
     <h2>Add a state</h2>
     <div class="field"><%= f.label :environment %>
-      <% if environments.any? %>
-        <%= f.select :environment, environments, include_blank: "Choose an environment" %>
-      <% else %>
-        <%= f.text_field :environment, placeholder: "production" %>
-      <% end %>
+      <%= f.text_field :environment, list: "#{dom_id(repository)}_environments", placeholder: "production" %>
+      <datalist id="<%= dom_id(repository) %>_environments">
+        <% environments.each do |environment| %><option value="<%= environment %>"><% end %>
+      </datalist>
       <%= field_error(source, :environment) %>
       <span class="hint">Adding a state for an environment again replaces the earlier one.</span></div>
     <% if accounts.size > 1 %>

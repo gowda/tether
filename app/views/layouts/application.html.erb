@@ -20,6 +20,15 @@
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5c5c58" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
           <input type="search" name="q" value="<%= params[:q] %>" aria-label="Search" placeholder="Search by name, ARN, or tag">
         <% end %>
+        <% if current_project && environments.many? %>
+          <%= form_with url: request.path, method: :get, class: "row", id: "environment-selector" do %>
+            <% URI.decode_www_form(request.query_parameters.except("env").to_query).each do |name, value| %>
+              <%= hidden_field_tag name, value, id: nil %>
+            <% end %>
+            <%= select_tag :env, options_for_select(environments, current_environment), aria: { label: "Environment" } %>
+            <%= submit_tag "Switch", class: "btn", name: nil %>
+          <% end %>
+        <% end %>
         <span class="small"><%= current_user.email %></span>
         <%= button_to "Sign out", session_path, method: :delete, class: "btn" %>
       </header>
