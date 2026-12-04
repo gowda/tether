@@ -1,0 +1,14 @@
+<div data-controller="dialog" data-dialog-open-value="<%= params[:connect].present? %>">
+  <div class="action-row">
+    <div class="action-text"><b>Connect repository</b>
+      <span>See why each of these <%= pluralize(@items.size, "resource") %> exists, the file and lines that define it, and its history.</span></div>
+    <button type="button" class="btn btn-dark" data-action="dialog#open">Connect repository</button>
+  </div>
+  <dialog class="dialog" data-dialog-target="dialog" aria-labelledby="connect_title">
+    <div class="dialog-head"><h2 id="connect_title">Connect a repository to <%= @name %></h2>
+      <button type="button" class="dialog-close" data-action="dialog#close" aria-label="Close">&times;</button></div>
+    <%= turbo_frame_tag "connect_repository", src: application_repository_form_path(@name.parameterize), loading: :lazy do %>
+      <p class="small muted">Loading repositories <span class="spinner" aria-hidden="true"></span></p>
+    <% end %>
+  </dialog>
+</div>

@@ -19,7 +19,8 @@ class ApplicationsController < ApplicationController
 
   def load_flow
     @topology = project_context.topology(@repository&.name || @name, current_environment)
-    if @topology.nodes.empty?
+    @discovery_flow = @topology.nodes.empty?
+    if @discovery_flow
       @topology = DiscoveryTopology.new(
         project_context.store.inventory, @items,
         tasks: project_context.tasks,

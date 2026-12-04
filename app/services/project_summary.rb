@@ -31,7 +31,7 @@ class ProjectSummary
   def application(name)
     repository = @project_context.repository_for(name)
     App.new(name: name, repository: repository,
-            tracked: @project_context.items_in(name).size,
+            tracked: @project_context.items_in(name).count { |item| %i[terraform code].include?(item.source) },
             drifted: drift.fetch(repository&.name || name, 0), signals: signals_for(name),
             cost: cost_report.any? ? cost_report.by_category.fetch(name, 0) : nil,
             capabilities: @project.capabilities.select { |c| c.categories.include?(name) }.map(&:name))

@@ -27,6 +27,11 @@ RSpec.describe "Application flows" do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("How a request reaches Checkout", "shop-web", "shop-target")
     expect(response.body).not_to include("other-target", "Services without a load balancer")
+    page = response.parsed_body
+    expect(page.at_css("#connect_title").text).to include("Checkout")
+    expect(page.at_css('section[aria-labelledby="discovered-resources"]').text).to include("shop-web")
+    tracked = page.css(".stat").find { |element| element.text.include?("tracked by code") }
+    expect(tracked.at_css("b").text).to eq("0")
   end
 
   it "uses the linked repository and selected environment for state topology and drift" do
