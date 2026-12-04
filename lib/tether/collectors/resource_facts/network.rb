@@ -100,8 +100,9 @@ module Tether
         end
 
         def permission(perm)
-          sources = perm.ip_ranges.map(&:cidr_ip) + perm.user_id_group_pairs.map(&:group_id) +
-                    perm.prefix_list_ids.map(&:prefix_list_id)
+          ipv6 = Array(perm.ipv_6_ranges).map { |range| range["cidr_ipv_6"] }
+          sources = Array(perm.ip_ranges).map(&:cidr_ip) + ipv6 +
+                    Array(perm.user_id_group_pairs).map(&:group_id) + Array(perm.prefix_list_ids).map(&:prefix_list_id)
           { "protocol" => perm.ip_protocol, "from_port" => perm.from_port, "to_port" => perm.to_port,
             "sources" => sources }
         end
