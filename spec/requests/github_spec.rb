@@ -91,6 +91,33 @@ RSpec.describe "GitHub connection" do
       end
     end
 
+    it "reports a revocation between the repository listing and the connection" do
+      install
+      allow(github).to receive(:repositories) do
+        GithubGrant.revoke(99, repository_ids: [11])
+        repos
+      end
+
+      post connect_repositories_path, params: { github_id: 11 }
+      expect(response).to redirect_to(repositories_path)
+      expect(flash[:alert]).to include("grant changed")
+      expect(project.repositories).to be_empty
+    end
+
+    it "reports the same revocation in the application connection dialog" do
+      install
+      project.set_setting(ProjectContext::CATEGORIES_KEY, "categories:\n  cache:\n    - arn: arn:aws:s3:::fixture\n")
+      allow(github).to receive(:repositories) do
+        GithubGrant.revoke(99, repository_ids: [11])
+        repos
+      end
+
+      post "/apps/cache/repository", params: { repository: "acme/infra" }, headers: turbo
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("grant changed")
+      expect(project.application_repositories).to be_empty
+    end
+
     it "lists the installation's repositories and connects one" do
       install
       get "/repositories"

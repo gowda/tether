@@ -3,6 +3,8 @@
 # A Terraform repository: where its code lives and which branch each
 # environment deploys from.
 class Repository < ApplicationRecord
+  class GrantChanged < Tether::Error; end
+
   belongs_to :project
   has_many :code_mappings, dependent: :delete_all
   has_many :state_sources, dependent: :destroy
@@ -19,8 +21,9 @@ class Repository < ApplicationRecord
   def self.connect(project, repo, grant)
     SourceLock.synchronize(project.id) do
       project.with_lock do
-        unless project.github_installation&.id == grant.id && grant.repository_ids.include?(repo.id)
-          raise Tether::Error, "The GitHub repository grant changed. Connect the repository again."
+        current = project.github_installation
+        unless current&.id == grant.id && current.repository_ids.include?(repo.id)
+          raise GrantChanged, "The GitHub repository grant changed. Connect the repository again."
         end
 
         repository = project.repositories.find_or_initialize_by(github_id: repo.id)

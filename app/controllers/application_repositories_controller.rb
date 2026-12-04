@@ -22,6 +22,9 @@ class ApplicationRepositoriesController < ApplicationController
     link = current_project.application_repositories.find_or_initialize_by(application: @name)
     link.update!(repository: Repository.connect(current_project, repo, @installation))
     render turbo_stream: turbo_stream.refresh(request_id: nil)
+  rescue Repository::GrantChanged => e
+    @github_error = e.message
+    render_form
   end
 
   private

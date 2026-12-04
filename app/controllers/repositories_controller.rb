@@ -36,6 +36,8 @@ class RepositoriesController < ApplicationController
                     .find { |r| r.id == params.expect(:github_id).to_i }
     Repository.connect(current_project, repo, installation) if repo
     redirect_to repositories_path
+  rescue Repository::GrantChanged => e
+    redirect_to repositories_path, alert: e.message
   end
 
   def update
