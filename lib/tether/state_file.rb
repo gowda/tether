@@ -65,7 +65,7 @@ module Tether
     def entry(resource, instance)
       attributes = attributes_for(instance)
       tags = attributes["tags_all"] || attributes["tags"] || {}
-      raise Error, "instance tags must be an object" unless tags.is_a?(Hash)
+      tags = {} unless tags.is_a?(Hash)
 
       arn = attributes["arn"]
       raise Error, "instance ARN must be a string" unless arn.nil? || arn.is_a?(String)

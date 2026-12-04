@@ -26,6 +26,17 @@ RSpec.describe Tether::StateFile do
     expect(managed.last.arn).to be_nil
   end
 
+  it "keeps AWS and Datadog resources when Datadog tags are a list" do
+    monitor = { "mode" => "managed", "type" => "datadog_monitor", "name" => "sample",
+                "instances" => [{ "attributes" => { "id" => "123", "tags" => ["env:test"] } }] }
+    data = JSON.parse(read_fixture("shop.tfstate"))
+    data.fetch("resources") << monitor
+
+    parsed = described_class.parse(data.to_json)
+    expect(parsed.map(&:address)).to eq(entries.map(&:address) + ["datadog_monitor.sample"])
+    expect(parsed.last.tags).to eq({})
+  end
+
   it "refuses other state versions" do
     expect { described_class.parse('{"version": 3}') }.to raise_error(Tether::Error, /unsupported state version/)
   end
