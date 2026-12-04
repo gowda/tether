@@ -81,7 +81,7 @@ class RequestFlow
 
   def listener_rows(balancer)
     listeners(balancer).flat_map do |listener|
-      rules = rules_of(listener)
+      rules = topology.listener_rules(listener)
       next [Row.new(load_balancer: balancer, listener: listener)] if rules.empty?
 
       rules.flat_map { |rule, group| rule_rows(balancer, listener, rule, group) }
@@ -94,22 +94,5 @@ class RequestFlow
     return [Row.new(**base)] if services.empty?
 
     services.map { |service| Row.new(**base, service: service, tasks: tasks(service)) }
-  end
-
-  # Each rule with the target group it forwards to, in priority order.
-  def rules_of(listener)
-    pairs = listener.children.flat_map { |edge| rule_pairs(edge.node, listener) }
-    pairs.sort_by { |rule, _| rule.attributes["priority"].to_i } +
-      topology.default_target_groups(listener).map { |group| [nil, group] }
-  end
-
-  def rule_pairs(node, listener)
-    case node.type
-    when "aws_lb_target_group"
-      node.routes.filter_map { |rule| [rule, node] if rule.attributes["listener_arn"] == listener.arn }
-    when "aws_lb_listener_rule"
-      [[node, nil]]
-    else []
-    end
   end
 end

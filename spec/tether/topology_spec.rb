@@ -38,6 +38,19 @@ RSpec.describe Tether::Topology do
     expect(topology.details(redirect)).to include("redirects to shop.example.com (HTTP_301)")
   end
 
+  it "lists only the shared group's routes for the current listener and includes default forwarding" do
+    listener = path(section("Ingress").roots.first, "listener")
+    group = path(listener, "forwards to")
+    listener.attributes["default_action"] = [{ "type" => "forward", "target_group_arn" => group.arn }]
+    rule = group.routes.first
+    unrelated = rule.dup
+    unrelated.attributes = rule.attributes.merge("listener_arn" => "arn:other-listener")
+    group.routes << unrelated
+
+    expect(topology.listener_rules(listener)).to include([rule, group], [nil, group])
+    expect(topology.listener_rules(listener)).not_to include([unrelated, group])
+  end
+
   it "hangs the task definition, its roles, logs and autoscaling under the service" do
     service = path(section("Ingress").roots.first, "listener", "forwards to", "sends traffic to")
     task = path(service, "runs")

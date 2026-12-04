@@ -12,6 +12,9 @@ module Tether
   # sources take part too, as resources another repository owns, such as a
   # shared load balancer.
   class Topology
+    require_relative "topology/listener_rules"
+    include ListenerRules
+
     Edge = Struct.new(:node, :label)
     Section = Struct.new(:title, :note, :roots, keyword_init: true)
 
@@ -53,10 +56,6 @@ module Tether
 
     def nodes
       @nodes.values
-    end
-
-    def default_target_groups(listener)
-      forward_targets(listener.attributes["default_action"]).filter_map { |arn| lookup("aws_lb_target_group", arn) }
     end
 
     # Sections in order, each with its root nodes. Data sources that lead

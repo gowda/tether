@@ -112,15 +112,8 @@ module Tether
       # A listener shows its rules in priority order: each forwarding rule
       # links to its target group card, the others say what they do.
       def listener_children(topology, listener, path)
-        rules = listener_rules(listener).sort_by { |rule, _| rule.attributes["priority"].to_i }
+        rules = topology.listener_rules(listener)
         %(<div class="rules">#{rules.map { |rule, group| rule_card(topology, rule, group, path) }.join}</div>)
-      end
-
-      # Pairs of a rule and the target group it forwards to, if any.
-      def listener_rules(listener)
-        groups, others = listener.children.partition { |edge| edge.node.type == "aws_lb_target_group" }
-        groups.flat_map { |edge| edge.node.routes.map { |rule| [rule, edge.node] } } +
-          others.map { |edge| [edge.node, nil] }
       end
 
       def rule_card(topology, rule, group, _path)
@@ -129,6 +122,11 @@ module Tether
                  else
                    %(<span class="muted">#{h(Topology::Describe.rule_action(rule.attributes))}</span>)
                  end
+        unless rule
+          return %(<article class="card rule"><header><strong>Default</strong></header>
+                   <div class="rule-foot"><div class="facts">#{target}</div></div></article>)
+        end
+
         %(<article class="card rule" data-detail="#{node_id(rule)}"><header>) +
           %(<span class="prio">#{rule.attributes['priority']}</span>) +
           %(<span class="title"><strong>#{h(topology.route(rule))}</strong></span></header>) +
