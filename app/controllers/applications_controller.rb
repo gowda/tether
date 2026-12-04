@@ -21,19 +21,38 @@ class ApplicationsController < ApplicationController
     repositories = @repositories.index_with(&:name).presence || { nil => @name }
     @topologies = repositories.transform_values { |name| project_context.topology(name, current_environment) }
                               .reject { |_, topology| topology.nodes.empty? }
-    load_discovery_flow if @topologies.empty?
+    load_discovery_flow
     @summary = ProjectSummary.new(project_context, environment: current_environment).application(@name)
   end
 
   def load_discovery_flow
+    excluded = other_environment_arns
+    covered = state_flow_keys | excluded
+    @discovery_items = @items.select { |item| item.discovered && covered.exclude?(item.key) }
+    return if @discovery_items.empty?
+
     topology = DiscoveryTopology.new(
-      project_context.store.inventory, @items,
+      project_context.store.inventory, @discovery_items,
       tasks: project_context.tasks,
-      sampled_clusters: project_context.sampled_clusters
+      sampled_clusters: project_context.sampled_clusters,
+      excluded_arns: excluded
     ).build
     return if topology.nodes.empty?
 
     @topologies[nil] = topology
-    @discovery_flow = true
+  end
+
+  def other_environment_arns
+    project_context.items.filter_map do |item|
+      next unless item.discovered && item.state.any?
+
+      item.arn if item.state.none? { |row| row["environment"] == current_environment }
+    end.to_set
+  end
+
+  def state_flow_keys
+    @topologies.values.flat_map(&:nodes).flat_map do |node|
+      [node.attributes["arn"], *node.rows.map { |row| Tether::Catalog::Item.state_key(row) }]
+    end.to_set
   end
 end

@@ -33,10 +33,10 @@
   <%= render "applications/#{@tab}", flow: RequestFlow.new(topology), topology: topology %>
 <% end %>
 
-<% if @discovery_flow %>
+<% if @discovery_items.any? %>
   <section aria-labelledby="discovered-resources">
     <h2 id="discovered-resources">Resources</h2>
-    <%= render "shared/items_by_service", items: @items %>
+    <%= render "shared/items_by_service", items: @discovery_items %>
   </section>
 <% end %>
 

@@ -6,11 +6,12 @@ class DiscoveryTopology
     "service" => "aws_ecs_service", "task-definition" => "aws_ecs_task_definition"
   }.freeze
 
-  def initialize(inventory, items, tasks:, sampled_clusters:)
+  def initialize(inventory, items, tasks:, sampled_clusters:, excluded_arns: Set.new)
     @inventory = inventory.index_by { |row| row["arn"] }
     @items = items
     @tasks = tasks
     @sampled_clusters = sampled_clusters
+    @excluded_arns = excluded_arns
     @rows = {}
     @links = Set.new
   end
@@ -34,7 +35,8 @@ class DiscoveryTopology
     links = balancer_links(details, services, selected)
     return unless selected || links.any?
 
-    resource(arn)
+    return unless resource(arn)
+
     Array(details["listeners"]).each { |listener| link(arn, listener, "listener") }
     links.each do |group, members|
       link(arn, group, "target group")
@@ -91,7 +93,7 @@ class DiscoveryTopology
 
   def resource(arn)
     resource_type = type(arn)
-    return unless resource_type
+    return unless resource_type && @excluded_arns.exclude?(arn)
 
     @rows[arn] ||= {
       "address" => arn, "type" => resource_type, "resource_id" => arn,
@@ -110,7 +112,7 @@ class DiscoveryTopology
   end
 
   def link(from, to, label)
-    @links.add([from, to, label]) if resource(to)
+    @links.add([from, to, label]) if @rows.key?(from) && resource(to)
   end
 
   def connect(topology)

@@ -60,6 +60,12 @@ RSpec.describe "Application flows" do
       DriftFinding.create!(project: project, repository: repository.name, environment: env,
                            address: "aws_sqs_queue.#{env}", tf_type: "aws_sqs_queue", first_seen_at: Time.current)
     end
+    account = project.aws_accounts.sole
+    worker = "arn:aws:ecs:us-east-1:111111111111:service/main/fixture-worker"
+    project.set_setting(ProjectContext::CATEGORIES_KEY, "categories:\n  Checkout:\n    - arn: #{worker}")
+    inventory = IndexStore.new(project).inventory
+    inventory << { "arn" => worker, "resource_type" => "ecs:service", "service" => "ecs", "tags" => {} }
+    IndexStore.new(project).replace_inventory(account.slug, inventory.map(&:symbolize_keys))
     second = project.repositories.create!(name: "billing", local_path: "/tmp/fixture-billing")
     project.application_repositories.create!(application: "Checkout", repository: second)
     billing_state = {
@@ -76,5 +82,48 @@ RSpec.describe "Application flows" do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Request flow", "<h2>billing</h2>", "<h2>shop</h2>")
     expect(response.body).not_to include("No Terraform state")
+    resources = response.parsed_body.at_css('section[aria-labelledby="discovered-resources"]')
+    expect(resources.text).to include("fixture-worker")
+  end
+
+  it "shows discovery-only services in both environments and state-backed services only in their environment" do
+    account = project.aws_accounts.create!(name: "Fixture", account_id: "111111111111")
+    repository = project.repositories.create!(name: "checkout", local_path: "/tmp/fixture-checkout")
+    ecs = "arn:aws:ecs:us-east-1:111111111111:service/main"
+    production = "#{ecs}/production-service"
+    discovered = "#{ecs}/discovery-only-service"
+    elb = "arn:aws:elasticloadbalancing:us-east-1:111111111111"
+    balancer = "#{elb}:loadbalancer/app/fixture/a"
+    group = "#{elb}:targetgroup/fixture/b"
+    store = IndexStore.new(project)
+    store.replace_inventory(account.slug, [
+                              { arn: balancer, service: "elasticloadbalancing",
+                                resource_type: "elasticloadbalancing:loadbalancer",
+                                details: { "target_groups" => [group],
+                                           "target_group_services" => { group => [production, discovered] } } },
+                              { arn: production, service: "ecs", resource_type: "ecs:service" },
+                              { arn: discovered, service: "ecs", resource_type: "ecs:service" }
+                            ])
+    rules = [balancer, discovered].map { |arn| { "arn" => arn } }
+    project.set_setting(ProjectContext::CATEGORIES_KEY, { "categories" => { "checkout" => rules } }.to_yaml)
+    state = { repository: repository.name, type: "aws_ecs_service" }
+    store.replace_state(account.slug, "develop.tfstate", [
+                          state.merge(environment: "develop", address: "aws_ecs_service.develop",
+                                      arn: "#{ecs}/develop-service", attributes: { "name" => "develop-service" })
+                        ])
+    store.replace_state(account.slug, "production.tfstate", [
+                          state.merge(environment: "production", address: "aws_ecs_service.production",
+                                      arn: production, attributes: { "name" => "production-service" })
+                        ])
+
+    get application_path("checkout", env: "develop")
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("discovery-only-service")
+    expect(response.body).not_to include("production-service")
+    expect(response.parsed_body.at_css("#discovered-resources").parent.text).to include("discovery-only-service")
+
+    get application_path("checkout", env: "production")
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("production-service", "discovery-only-service")
   end
 end
