@@ -107,6 +107,24 @@ RSpec.describe "GitHub connection" do
         end
       end
 
+      it "removes only the selected link and offers no removal for an implicit repository" do
+        repository = project.repositories.create!(name: "fixture", local_path: "/tmp/fixture")
+        implicit = project.repositories.create!(name: "cache", local_path: "/tmp/cache")
+        link = project.application_repositories.create!(application: "cache", repository: repository)
+        other = project.application_repositories.create!(application: "web", repository: repository)
+
+        get application_path("cache")
+        path = application_repository_link_path("cache", repository)
+        expect(response.body).to include(path)
+        expect(response.body).not_to include(application_repository_link_path("cache", implicit))
+
+        delete path
+        expect(response).to redirect_to(application_path("cache"))
+        expect(ApplicationRepository.exists?(link.id)).to be(false)
+        expect(ApplicationRepository.exists?(other.id)).to be(true)
+        expect(Repository.exists?(repository.id)).to be(true)
+      end
+
       it "says under the field when the repository is not one Tether can read" do
         install
         post "/apps/cache/repository", params: { repository: "acme/secret" }, headers: turbo

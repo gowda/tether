@@ -3,12 +3,8 @@
 <div class="row-between">
   <div class="stack-tight">
     <h1><%= @name %></h1>
-    <p class="small muted">
-      <% @repositories.each do |repository| %>
-        <span><%= link_to repository.name, (repository.github_url || edit_repository_path(repository)) %> <%= repository.branch_for(current_environment) %></span>
-      <% end %>
-      <% if @summary.cost %> · Cost: <%= money(@summary.cost, "USD") %> / mo<% end %>
-    </p>
+    <%= render "applications/repositories", branches: true %>
+    <% if @summary.cost %><p class="small muted">Cost: <%= money(@summary.cost, "USD") %> / mo</p><% end %>
   </div>
 </div>
 <div class="row" style="gap: 32px">

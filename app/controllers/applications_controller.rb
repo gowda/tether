@@ -10,6 +10,7 @@ class ApplicationsController < ApplicationController
     @name = project_context.application_named(params[:slug]) or raise ActiveRecord::RecordNotFound
     @items = project_context.items_in(@name)
     @repositories = project_context.repositories_for(@name)
+    @linked_repository_ids = current_project.application_repositories.where(application: @name).pluck(:repository_id)
     @tab = TABS.key?(params[:tab]) ? params[:tab] : "flow"
     load_flow
     render :category if @topologies.empty?

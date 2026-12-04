@@ -2,7 +2,8 @@
 <p class="breadcrumb"><%= link_to "Applications", root_path %> / <%= @name %></p>
 <h1><%= @name %></h1>
 <% if @repositories.any? %>
-  <p class="small muted"><%= pluralize(@items.size, "resource") %> described by the code in <%= safe_join(@repositories.map { |repo| link_to(repo.name, repo.github_url || edit_repository_path(repo)) }, ", ") %>.</p>
+  <p class="small muted"><%= pluralize(@items.size, "resource") %> described by the code in:</p>
+  <%= render "applications/repositories", branches: false %>
 <% else %>
   <p class="small muted"><%= pluralize(@items.size, "resource") %> in this category, matched by the rules in <%= link_to "Categories", edit_categories_path %>.</p>
 <% end %>

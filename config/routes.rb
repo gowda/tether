@@ -45,6 +45,8 @@ Rails.application.routes.draw do
   get "apps/:slug", to: "applications#show", as: :application_slug
   get "apps/:slug/repository", to: "application_repositories#new", as: :application_repository_form
   post "apps/:slug/repository", to: "application_repositories#create", as: :application_repository
+  delete "apps/:slug/repositories/:repository_id",
+         to: "application_repositories#destroy", as: :application_repository_link
   get "resources/:slug", to: "details#show", as: :resource
 
   # Application names are free text, such as owner/name; the address uses

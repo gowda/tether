@@ -26,6 +26,16 @@ class ApplicationRepositoriesController < ApplicationController
     render_form
   end
 
+  def destroy
+    repository_id = params.expect(:repository_id)
+    SourceLock.synchronize(current_project.id) do
+      current_project.application_repositories.find_by!(application: @name, repository_id: repository_id)
+                     .destroy!
+    end
+    name = ProjectContext.new(current_project).application_named(@name.parameterize)
+    redirect_to(name ? application_path(name) : root_path, status: :see_other)
+  end
+
   private
 
   # The dialog's frame again, with the message under the field.
