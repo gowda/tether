@@ -7,14 +7,7 @@ class HealthJob < TrackedJob
 
   def perform(account, session: AwsSession.new(account))
     track do |run|
-      signals = AccountHealth.new(account, session).signals
-      commit_source do
-        HealthSignal.transaction do
-          HealthSignal.where(project: account.project, account: account.slug).delete_all
-          signals.each { |signal| HealthSignal.create!(project: account.project, account: account.slug, **signal) }
-        end
-      end
-      run.say("#{signals.size} health hints")
+      HealthCollection.new.run(account, session, run, commit: method(:commit_source))
     end
   end
 
