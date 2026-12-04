@@ -207,7 +207,7 @@ module Tether
     end
 
     def references(relation, node)
-      Array(relation.refs.call(node.attributes)).compact.map(&:to_s).reject(&:empty?).uniq
+      Array(Relations.public_send(relation.refs, node.attributes)).compact.map(&:to_s).reject(&:empty?).uniq
     end
 
     def connect(parent, child, label)
