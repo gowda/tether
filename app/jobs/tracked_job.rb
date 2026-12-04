@@ -29,20 +29,33 @@ class TrackedJob < ApplicationJob
     throw :abort unless @sync_run_id
   end
 
-  def track(&)
-    run = with_source do |current|
-      arguments.first.reload
-      @collection_inputs = CollectionInputs.new(current)
-      queued = runs.where(status: "queued")
-      found = @sync_run_id ? queued.find_by(id: @sync_run_id) : queued.latest_first.first
-      found || runs.create!
-    end
+  def track(sync_run_id: nil, &)
+    run = with_source { |current| claim_run(current, sync_run_id) }
     run&.run(&)
   rescue CollectionInputsChanged
-    with_source { self.class.perform_later(*arguments) }
+    with_source { requeue }
     nil
   rescue IndexCommitCancelled
     nil
+  end
+
+  def claim_run(current, sync_run_id)
+    arguments.first.reload
+    @collection_inputs = CollectionInputs.new(current)
+    assigned_id = sync_run_id || @sync_run_id
+    run = runs.find_by(id: assigned_id, status: %w[queued running]) if assigned_id
+    run ||= runs.new unless sync_run_id
+    run&.update!(status: "running", started_at: Time.current)
+    run
+  end
+
+  def requeue
+    options = arguments.last
+    if options.is_a?(Hash) && options.key?(:sync_run_id)
+      self.class.perform_later(*arguments[0...-1], **options.except(:sync_run_id))
+    else
+      self.class.perform_later(*arguments)
+    end
   end
 
   def commit_source

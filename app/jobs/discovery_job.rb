@@ -3,10 +3,10 @@
 # Lists every resource of an account, and its running ECS tasks, through
 # the account's read-only role.
 class DiscoveryJob < TrackedJob
-  limits_concurrency key: ->(account) { "discovery-#{account.id}" }, duration: COLLECTION_LIMIT
+  limits_concurrency key: ->(account, *) { "discovery-#{account.id}" }, duration: COLLECTION_LIMIT
 
-  def perform(account, session: AwsSession.new(account))
-    track do |run|
+  def perform(account, session: AwsSession.new(account), sync_run_id: nil)
+    track(sync_run_id: sync_run_id) do |run|
       discovery = discover(account, session, run)
       annotate(discovery.resources, session, run)
       commit_source do

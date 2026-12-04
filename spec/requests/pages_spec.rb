@@ -74,17 +74,29 @@ RSpec.describe "Pages" do
   end
 
   it "queues a scan" do
-    expect { post scan_path }.to have_enqueued_job(ScanJob).with(project)
+    expect { post scan_path }.to have_enqueued_job(ScanJob).with(project, kind_of(Array))
   end
 
   it "starts a scan in place: every run shows queued and the scan buttons show Scanning" do
-    expect { post scan_path, headers: turbo }.to have_enqueued_job(ScanJob).with(project)
+    expect { post scan_path, headers: turbo }.to have_enqueued_job(ScanJob).with(project, kind_of(Array))
     expect(response.media_type).to eq(Mime[:turbo_stream].to_s)
     expect(SyncRun.latest(project, "discovery", account.slug).status).to eq("queued")
     expect(response.body).to include(%(target="scan_all"),
                                      %(target="#{SyncRun.latest(project, 'discovery', account.slug).dom_id}"))
     expect(response.body).to match(/<button[^>]*disabled[^>]*>Scanning <span class="spinner"/)
-    expect { post scan_path, headers: turbo }.not_to(change { SyncRun.where(kind: "discovery").count })
+    expect { post scan_path, headers: turbo }.not_to have_enqueued_job(ScanJob)
+  end
+
+  it "starts only unclaimed scan runs and replaces abandoned runs" do
+    active = project.sync_runs.create!(kind: "discovery", subject: account.slug)
+    stale = project.sync_runs.create!(kind: "history", subject: "shop", status: "running",
+                                      updated_at: TrackedJob::COLLECTION_LIMIT.ago - 1.minute)
+
+    post scan_path
+    ids = %w[state history].map { |kind| SyncRun.latest(project, kind, "shop").id }
+    expect(ScanJob).to have_been_enqueued.with(project, ids)
+    expect(project.sync_runs.where(kind: "discovery").pluck(:id)).to eq([active.id])
+    expect(SyncRun.latest(project, "history", "shop").id).not_to eq(stale.id)
   end
 
   it "discovers one account from its row in the accounts table" do

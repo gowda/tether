@@ -12,6 +12,8 @@ class SyncRun < ApplicationRecord
 
   scope :latest_first, -> { order(created_at: :desc) }
 
+  scope :active_collection, -> { where(status: %w[queued running], updated_at: TrackedJob::COLLECTION_LIMIT.ago..) }
+
   after_commit :broadcast, on: %i[create update]
   after_commit :broadcast_scan_buttons, on: %i[create update]
 
@@ -41,7 +43,6 @@ class SyncRun < ApplicationRecord
   end
 
   def run
-    update!(status: "running", started_at: Time.current)
     yield self
     update!(status: "succeeded", finished_at: Time.current)
   rescue StandardError => e

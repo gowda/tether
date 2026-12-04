@@ -7,7 +7,7 @@
 class ScansController < ApplicationController
   def create
     @runs = queue_runs
-    ScanJob.perform_later(current_project)
+    ScanJob.perform_later(current_project, @runs.map(&:id)) if @runs.any?
     respond_to do |format|
       format.turbo_stream
       format.html { redirect_to accounts_path }
@@ -24,9 +24,11 @@ class ScansController < ApplicationController
   end
 
   def queue_runs
-    subjects.map do |kind, subject|
-      run = SyncRun.latest(current_project, kind, subject)
-      run&.running? ? run : current_project.sync_runs.create!(kind: kind, subject: subject)
+    SourceLock.synchronize(current_project.id) do
+      subjects.filter_map do |kind, subject|
+        runs = current_project.sync_runs.where(kind: kind, subject: subject)
+        runs.create! unless runs.active_collection.exists?
+      end
     end
   end
 end

@@ -17,7 +17,7 @@ class Project < ApplicationRecord
   before_validation { self.slug ||= name.to_s.parameterize }
 
   def scanning?
-    sync_runs.exists?(kind: SyncRun::SCAN_KINDS, status: %w[queued running])
+    sync_runs.active_collection.exists?(kind: SyncRun::SCAN_KINDS)
   end
 
   def setting(key)

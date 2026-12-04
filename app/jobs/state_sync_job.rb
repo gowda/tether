@@ -5,18 +5,21 @@
 class StateSyncJob < TrackedJob
   limits_concurrency key: ->(repository, **) { "state-#{repository.id}" }, duration: COLLECTION_LIMIT
 
-  def perform(repository, map_code: true)
-    collected = true
-    completed = track do |run|
+  class StateSourcesFailed < StandardError; end
+
+  def perform(repository, map_code: true, sync_run_id: nil)
+    completed = track(sync_run_id: sync_run_id) do |run|
       project_context = ProjectContext.new(repository.project)
       sessions = {}
+      failed = []
       repository.state_sources.includes(:aws_account).find_each do |source|
         next if source.upload?
 
-        collected = read(source, project_context, run, sessions) && collected
+        failed << source.environment unless read(source, project_context, run, sessions)
       end
+      raise StateSourcesFailed, "Could not read state for #{failed.join(', ')}" if failed.any?
     end
-    CodeHistoryJob.perform_later(repository) if completed && collected && map_code
+    CodeHistoryJob.perform_later(repository) if completed && map_code
   end
 
   private

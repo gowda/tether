@@ -4,10 +4,10 @@
 # then where each block in state is, and every commit that touched it, on
 # each environment branch.
 class CodeHistoryJob < TrackedJob
-  limits_concurrency key: ->(repository) { "history-#{repository.id}" }, duration: COLLECTION_LIMIT
+  limits_concurrency key: ->(repository, *) { "history-#{repository.id}" }, duration: COLLECTION_LIMIT
 
-  def perform(repository)
-    track do |run|
+  def perform(repository, sync_run_id: nil)
+    track(sync_run_id: sync_run_id) do |run|
       project_context = ProjectContext.new(repository.project)
       RepositoryCheckout.new(repository).open do |path|
         map_code(repository, project_context, run, path)
@@ -18,7 +18,7 @@ class CodeHistoryJob < TrackedJob
 
   private
 
-  def run_target(repository)
+  def run_target(repository, *)
     [repository.project, "history", repository.name]
   end
 
