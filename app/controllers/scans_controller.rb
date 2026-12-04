@@ -6,29 +6,10 @@
 # updates in place.
 class ScansController < ApplicationController
   def create
-    @runs = queue_runs
-    ScanJob.perform_later(current_project, @runs.map(&:id)) if @runs.any?
+    @runs = QueueScan.new(current_project).run
     respond_to do |format|
       format.turbo_stream
       format.html { redirect_to accounts_path }
-    end
-  end
-
-  private
-
-  def subjects
-    current_project.aws_accounts.map { |account| ["discovery", account.slug] } +
-      current_project.repositories.flat_map do |repository|
-        [(["state", repository.name] if repository.state_sources.exists?), ["history", repository.name]].compact
-      end
-  end
-
-  def queue_runs
-    SourceLock.synchronize(current_project.id) do
-      subjects.filter_map do |kind, subject|
-        runs = current_project.sync_runs.where(kind: kind, subject: subject)
-        runs.create! unless runs.active_collection.exists?
-      end
     end
   end
 end
