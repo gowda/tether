@@ -309,4 +309,19 @@ RSpec.describe "Pages" do
     expect(response.body).to include("must contain letters or numbers")
     expect(ProjectContext.new(project.reload).category_names).to eq(["shop"])
   end
+
+  it "routes identical short state IDs to distinct resources" do
+    row = { repository: "shop", type: "aws_s3_bucket_policy", resource_id: "fixture-only",
+            address: "aws_s3_bucket_policy.fixture" }
+    store = IndexStore.new(project)
+    store.replace_state(account.slug, "first.tfstate", [row.merge(environment: "develop")])
+    store.replace_state(account.slug, "second.tfstate", [row.merge(environment: "production")])
+    items = ProjectContext.new(project).items.select { |item| item.arn == "fixture-only" }
+    expect(items.map(&:key).uniq.size).to eq(2)
+    items.each do |item|
+      get resource_for_path(item.key)
+      expect(response).to have_http_status(:ok)
+    end
+    expect(ProjectContext.new(project).find_item_by_slug(Tether::Slug.for("fixture-only"))).to be_nil
+  end
 end

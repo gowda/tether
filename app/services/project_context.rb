@@ -93,12 +93,20 @@ class ProjectContext
   end
 
   def find_item_by_slug(slug)
-    @items_by_slug ||= items.index_by { |item| Tether::Slug.for(item.arn) }
-    @items_by_slug[slug]
+    @items_by_slug ||= items.index_by { |item| Tether::Slug.for(item.key) }
+    @legacy_item_slugs ||= items.group_by { |item| Tether::Slug.for(item.arn) }
+    candidates = @legacy_item_slugs.fetch(slug, [])
+    @items_by_slug[slug] || (candidates.first if candidates.one?)
   end
 
-  def item?(arn)
-    arn.present? && items_by_arn.key?(arn)
+  def item_for_node(node)
+    return find_item(node.arn) if node.arn.to_s.start_with?("arn:")
+
+    row = node.rows.first
+    return unless row
+
+    @items_by_key ||= items.index_by(&:key)
+    @items_by_key[Tether::Catalog::Item.state_key(row)]
   end
 
   def items_by_arn

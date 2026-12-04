@@ -1,7 +1,7 @@
 <%# The nodes of a request flow, linked to their resource pages. -%>
 <% node = edge.node
    text = "#{edge.label}: #{topology.short_name(node)}"
-   arn = node.arn
+   item = project_context.item_for_node(node)
    content = safe_join([node_icon(node, small: true), tag.span(text)])
    options = { class: "sup", title: topology.name(node) } -%>
-<%= project_context.item?(arn) ? link_to(content, resource_for_path(arn), options) : tag.div(content, **options) -%>
+<%= item ? link_to(content, resource_for_path(item.key), options) : tag.div(content, **options) -%>

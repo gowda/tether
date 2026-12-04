@@ -5,7 +5,7 @@
     <div class="item">
       <%= item_icon(item) %>
       <div class="item-main">
-        <div class="item-head"><%= link_to described.title, resource_for_path(item.arn), title: item.arn, class: "item-title" %>
+        <div class="item-head"><%= link_to described.title, resource_for_path(item.key), title: item.arn, class: "item-title" %>
           <span class="item-kind"><%= described.kind %></span></div>
         <% if described.summary.present? %><div class="item-summary"><%= described.summary %></div><% end %>
         <% described.related.each do |label, links| %>

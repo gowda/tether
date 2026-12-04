@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 module Tether
   # Joins discovery, Terraform state and manual categories into one list of
   # resources, each with the tab it belongs to.
@@ -17,6 +19,14 @@ module Tether
                             :state, :discovered, :reason, keyword_init: true)
       # Tags that say where a resource belongs come first.
       LEADING_TAGS = %w[environment application managed_by Name].freeze
+
+      def self.state_key(row)
+        row["arn"] || JSON.generate(row.values_at("repository", "account", "environment", "address"))
+      end
+
+      def key
+        discovered ? arn : self.class.state_key(state.first)
+      end
 
       def category = categories.first
 
