@@ -37,6 +37,8 @@ module Tether
 
       def task_scope(task)
         details = task["details"] || {}
+        return unless details.fetch("last_status", "RUNNING") == "RUNNING"
+
         cluster_arn = details["cluster_arn"]
         arn_zone = zone(task["arn"]) || zone(cluster_arn)
         cluster = cluster_arn.to_s.split("/").last

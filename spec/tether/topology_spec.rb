@@ -92,7 +92,10 @@ RSpec.describe Tether::Topology do
         "details" => { "group" => "service:shop-web", "cluster_arn" => "arn:aws:ecs:#{scope}:cluster/main" } }
     end
     sampled_clusters = tasks.map { |task| task.dig("details", "cluster_arn") }
-    topology = described_class.new(services, tasks: tasks, sampled_clusters: sampled_clusters)
+    nonrunning = %w[PENDING STOPPED].map do |status|
+      tasks.first.merge("details" => tasks.first["details"].merge("last_status" => status))
+    end
+    topology = described_class.new(services, tasks: tasks + nonrunning, sampled_clusters: sampled_clusters)
     expect(topology.nodes.map { |node| topology.tasks(node) }).to eq(tasks.map { |task| [task] } + [[]])
     expect(topology.nodes.map { |node| topology.tasks_loaded?(node) }).to eq([true, true, true, false])
 
