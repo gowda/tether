@@ -11,7 +11,8 @@ class ApplicationsController < ApplicationController
     @items = project_context.items_in(@name).select { |item| in_environment?(item) }
     @repositories = project_context.repositories_for(@name)
     @linked_repository_ids = current_project.application_repositories.where(application: @name).pluck(:repository_id)
-    @tab = TABS.key?(params[:tab]) ? params[:tab] : "flow"
+    @tabs = TABS
+    @tab = @tabs.key?(params[:tab]) ? params[:tab] : "flow"
     load_flow
     render :category if @topologies.empty?
   end

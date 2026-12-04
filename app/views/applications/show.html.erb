@@ -19,7 +19,7 @@
 <%= render "applications/connect_repository" %>
 
 <div class="tabs" role="tablist">
-  <% ApplicationsController::TABS.each do |key, label| %>
+  <% @tabs.each do |key, label| %>
     <%= link_to label, application_path(@name, tab: key), "aria-selected": (@tab == key).to_s, role: "tab" %>
   <% end %>
 </div>
