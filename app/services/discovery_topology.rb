@@ -6,22 +6,23 @@ class DiscoveryTopology
     "service" => "aws_ecs_service", "task-definition" => "aws_ecs_task_definition"
   }.freeze
 
-  def initialize(inventory, items, tasks:, sampled_clusters:, excluded_arns: Set.new)
+  def initialize(inventory, items, tasks:, sampled_clusters:)
     @inventory = inventory.index_by { |row| row["arn"] }
     @items = items
     @tasks = tasks
     @sampled_clusters = sampled_clusters
-    @excluded_arns = excluded_arns
     @rows = {}
     @links = Set.new
   end
 
-  def build
+  def build(excluded_services: Set.new, extra_services: [])
+    @excluded_services = excluded_services
     arns = @items.map(&:arn)
     services = arns.select { |arn| type(arn) == "aws_ecs_service" }
     services.each { |arn| service(arn) }
+    candidates = services | extra_services
     @inventory.each_key do |arn|
-      balancer(arn, services, selected: arns.include?(arn)) if type(arn) == "aws_lb"
+      balancer(arn, candidates, selected: arns.include?(arn)) if type(arn) == "aws_lb"
     end
     topology = Tether::Topology.new(@rows.values, tasks: @tasks, sampled_clusters: @sampled_clusters)
     connect(topology)
@@ -35,12 +36,14 @@ class DiscoveryTopology
     links = balancer_links(details, services, selected)
     return unless selected || links.any?
 
-    return unless resource(arn)
-
+    resource(arn)
     Array(details["listeners"]).each { |listener| link(arn, listener, "listener") }
     links.each do |group, members|
       link(arn, group, "target group")
-      members.each { |member| link(group, member, "sends traffic to") }
+      members.each do |member|
+        service(member)
+        link(group, member, "sends traffic to")
+      end
     end
   end
 
@@ -60,7 +63,6 @@ class DiscoveryTopology
     links = memberships.to_h { |group, recorded| [group, recorded | candidate_members(group, candidates)] }
     return links_for_selected_services(links, services) unless selected
 
-    links.each_value { |members| members.each { |member| service(member) } }
     links
   end
 
@@ -105,7 +107,8 @@ class DiscoveryTopology
 
   def resource(arn)
     resource_type = type(arn)
-    return unless resource_type && @excluded_arns.exclude?(arn)
+    return unless resource_type
+    return if resource_type == "aws_ecs_service" && @excluded_services.include?(arn)
 
     @rows[arn] ||= {
       "address" => arn, "type" => resource_type, "resource_id" => arn,

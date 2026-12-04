@@ -8,7 +8,7 @@ class ApplicationsController < ApplicationController
 
   def show
     @name = project_context.application_named(params[:slug]) or raise ActiveRecord::RecordNotFound
-    @items = project_context.items_in(@name)
+    @items = project_context.items_in(@name).select { |item| in_environment?(item) }
     @repositories = project_context.repositories_for(@name)
     @linked_repository_ids = current_project.application_repositories.where(application: @name).pluck(:repository_id)
     @tab = TABS.key?(params[:tab]) ? params[:tab] : "flow"
@@ -27,33 +27,60 @@ class ApplicationsController < ApplicationController
   end
 
   def load_discovery_flow
-    excluded = other_environment_arns
-    covered = state_flow_keys | excluded
+    covered = state_flow_keys
     @discovery_items = @items.select { |item| item.discovered && covered.exclude?(item.key) }
-    return if @discovery_items.empty?
+    @hidden_workers = []
+    return if @discovery_items.empty? && unrouted_state_services.empty?
 
-    topology = DiscoveryTopology.new(
-      project_context.store.inventory, @discovery_items,
-      tasks: project_context.tasks,
-      sampled_clusters: project_context.sampled_clusters,
-      excluded_arns: excluded
-    ).build
+    topology = discovery_topology
     return if topology.nodes.empty?
 
+    discovered_paths = routed_service_arns([topology])
+    @hidden_workers = unrouted_state_services.select { |node| discovered_paths.include?(service_arn(node)) }
     @topologies[nil] = topology
   end
 
-  def other_environment_arns
-    project_context.items.filter_map do |item|
-      next unless item.discovered && item.state.any?
+  def discovery_topology
+    workers = unrouted_state_services.map { |node| service_arn(node) }
+    DiscoveryTopology.new(
+      project_context.store.inventory, @discovery_items,
+      tasks: project_context.tasks, sampled_clusters: project_context.sampled_clusters
+    ).build(excluded_services: excluded_discovery_services, extra_services: workers)
+  end
 
-      item.arn if item.state.none? { |row| row["environment"] == current_environment }
+  def excluded_discovery_services
+    outside = project_context.items.reject { |item| in_environment?(item) }
+    outside.to_set(&:arn) | state_routed_services
+  end
+
+  def routed_service_arns(topologies)
+    topologies.flat_map do |topology|
+      RequestFlow.new(topology).rows.filter_map { |row| service_arn(row.service) if row.service }
     end.to_set
+  end
+
+  def state_routed_services
+    @state_routed_services ||= routed_service_arns(@topologies.values)
+  end
+
+  def unrouted_state_services
+    @unrouted_state_services ||= @topologies.values.flat_map(&:nodes).select do |node|
+      node.type == "aws_ecs_service" && state_routed_services.exclude?(service_arn(node))
+    end
+  end
+
+  def service_arn(node)
+    project_context.item_for_node(node)&.arn || node.arn
+  end
+
+  def in_environment?(item)
+    item.state.empty? || item.state.any? { |row| row["environment"] == current_environment }
   end
 
   def state_flow_keys
     @topologies.values.flat_map(&:nodes).flat_map do |node|
-      [node.attributes["arn"], *node.rows.map { |row| Tether::Catalog::Item.state_key(row) }]
+      [project_context.item_for_node(node)&.key, node.attributes["arn"],
+       *node.rows.map { |row| Tether::Catalog::Item.state_key(row) }]
     end.to_set
   end
 end

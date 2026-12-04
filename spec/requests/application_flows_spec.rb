@@ -145,4 +145,49 @@ RSpec.describe "Application flows" do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("production-service", "discovery-only-service")
   end
+
+  it "shows a state worker behind its discovered balancer even if the balancer is in another environment" do
+    account = project.aws_accounts.create!(name: "Fixture", account_id: "111111111111")
+    repo = project.repositories.create!(name: "checkout", local_path: "/tmp/fixture-checkout")
+    service = "arn:aws:ecs:us-east-1:111111111111:service/main/shared-service"
+    prefix = "arn:aws:elasticloadbalancing:us-east-1:111111111111:"
+    balancer = "#{prefix}loadbalancer/app/shared-balancer/a"
+    group = "#{prefix}targetgroup/fixture/b"
+    store = IndexStore.new(project)
+    store.replace_inventory(account.slug, [
+                              { arn: balancer, service: "elasticloadbalancing",
+                                resource_type: "elasticloadbalancing:loadbalancer",
+                                details: { "target_group_services" => { group => [service] } } },
+                              { arn: service, service: "ecs", resource_type: "ecs:service" }
+                            ])
+    state = { repository: repo.name }
+    store.replace_state(account.slug, "develop.tfstate", [
+                          state.merge(environment: "develop", type: "aws_ecs_service",
+                                      address: "aws_ecs_service.shared", arn: service,
+                                      attributes: { "name" => "shared-service" })
+                        ])
+    store.replace_state(account.slug, "production.tfstate", [
+                          state.merge(environment: "production", type: "aws_lb",
+                                      address: "aws_lb.shared", arn: balancer)
+                        ])
+
+    get application_path("checkout", env: "develop")
+    expect(response.body).to include("shared-balancer", "shared-service")
+    expect(response.body).not_to include("Services without a load balancer")
+  end
+
+  it "counts only resources in the selected environment on the category page" do
+    account = project.aws_accounts.create!(name: "Fixture", account_id: "111111111111")
+    repo = project.repositories.create!(name: "checkout", local_path: "/tmp/fixture-checkout",
+                                        branches: { "develop" => "main" })
+    arn = "arn:aws:sqs:us-east-1:111111111111:production-queue"
+    row = { repository: repo.name, environment: "production", type: "aws_sqs_queue",
+            address: "aws_sqs_queue.fixture", arn: arn }
+    IndexStore.new(project).replace_state(account.slug, "production.tfstate", [row])
+
+    get application_path("checkout", env: "develop")
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("0 resources")
+    expect(response.body).not_to include("production-queue")
+  end
 end

@@ -18,8 +18,9 @@ class RequestFlow
 
   attr_reader :topology
 
-  def initialize(topology)
+  def initialize(topology, hidden_workers: [])
     @topology = topology
+    @hidden_workers = hidden_workers
   end
 
   def rows
@@ -29,7 +30,8 @@ class RequestFlow
   # ECS services that no target group sends requests to, such as workers.
   def workers
     topology.nodes.select do |node|
-      node.type == "aws_ecs_service" && node.parents.none? { |edge| edge.node.type == "aws_lb_target_group" }
+      node.type == "aws_ecs_service" && @hidden_workers.exclude?(node) &&
+        node.parents.none? { |edge| edge.node.type == "aws_lb_target_group" }
     end
   end
 
