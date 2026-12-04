@@ -12,6 +12,7 @@ class Repository < ApplicationRecord
   validates :name, presence: true, uniqueness: { scope: :project_id }
   validates :github, format: { with: %r{\A[\w.-]+/[\w.-]+\z}, message: "must be owner/name, such as acme/shop" },
                      allow_blank: true
+  validate :valid_application_name, if: :will_save_change_to_name?
   validates :github_id, uniqueness: { scope: :project_id }, allow_nil: true
   validates :local_path, presence: { message: "is needed for a repository that is not on GitHub" },
                          unless: -> { github.present? }
@@ -62,5 +63,15 @@ class Repository < ApplicationRecord
 
   def branch_for(environment)
     branches[environment]
+  end
+
+  private
+
+  def valid_application_name
+    return unless project && name
+
+    existing = ApplicationNames.registered(project, except_repository: id) + ProjectContext.new(project).category_names
+    message = ApplicationNames.error(name, existing)
+    errors.add(:name, message) if message
   end
 end

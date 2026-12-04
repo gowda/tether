@@ -294,4 +294,19 @@ RSpec.describe "Pages" do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Payments API")
   end
+  it "rejects empty application URLs and collisions while allowing an identical name" do
+    rules = [{ "arn" => "arn:aws:s3:::fixture" }]
+    yaml = ->(name) { { categories: { yaml: { "categories" => { name => rules } }.to_yaml } } }
+    patch categories_path, params: yaml.call("shop")
+    expect(response).to have_http_status(:redirect)
+
+    patch categories_path, params: yaml.call("Shop")
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("has the same URL")
+
+    post accept_categories_path, params: { category: "...", arns: ["arn:aws:s3:::fixture"] }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("must contain letters or numbers")
+    expect(ProjectContext.new(project.reload).category_names).to eq(["shop"])
+  end
 end

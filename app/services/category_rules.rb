@@ -20,12 +20,22 @@ class CategoryRules
     raise Invalid, e.message
   end
 
+  def self.validate_names!(project, data)
+    names = data.fetch("categories").keys
+    existing = names + ApplicationNames.registered(project)
+    names.each do |name|
+      message = ApplicationNames.error(name, existing)
+      raise Invalid, message if message
+    end
+  end
+
   def initialize(yaml)
     @data = self.class.validate!(yaml)
   end
 
-  def validate!
+  def validate!(project)
     self.class.validate_data!(@data)
+    self.class.validate_names!(project, @data)
   end
 
   def add_tag(category, key, value)

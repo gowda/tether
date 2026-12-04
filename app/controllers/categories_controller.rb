@@ -9,8 +9,11 @@ class CategoriesController < ApplicationController
 
   def update
     @yaml = params.expect(categories: [:yaml])[:yaml].to_s
-    CategoryRules.validate!(@yaml)
-    current_project.set_setting(ProjectContext::CATEGORIES_KEY, @yaml)
+    SourceLock.synchronize(current_project.id) do
+      data = CategoryRules.validate!(@yaml)
+      CategoryRules.validate_names!(current_project, data)
+      current_project.set_setting(ProjectContext::CATEGORIES_KEY, @yaml)
+    end
     redirect_to edit_categories_path
   rescue CategoryRules::Invalid => e
     @error = e.message
@@ -24,8 +27,10 @@ class CategoriesController < ApplicationController
     @yaml = project_context.categories_yaml
     rules = CategoryRules.new(@yaml)
     add_rules(rules)
-    rules.validate!
-    current_project.set_setting(ProjectContext::CATEGORIES_KEY, rules.to_yaml)
+    SourceLock.synchronize(current_project.id) do
+      rules.validate!(current_project)
+      current_project.set_setting(ProjectContext::CATEGORIES_KEY, rules.to_yaml)
+    end
     redirect_to params[:from] == "suggestion" ? application_path(chosen_category) : uncategorized_path
   rescue CategoryRules::Invalid => e
     @error = e.message

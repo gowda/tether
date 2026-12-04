@@ -21,7 +21,7 @@ class ApplicationRepositoriesController < ApplicationController
 
     connect(repo)
     render turbo_stream: turbo_stream.refresh(request_id: nil)
-  rescue Repository::GrantChanged => e
+  rescue Repository::GrantChanged, ActiveRecord::RecordInvalid => e
     @github_error = e.message
     render_form
   end

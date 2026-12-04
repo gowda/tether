@@ -20,7 +20,7 @@ class RepositoriesController < ApplicationController
 
   def create
     @repository = current_project.repositories.new(repository_params(%i[name local_path terraform_dir branches_text]))
-    if @repository.save
+    if SourceLock.synchronize(current_project.id) { @repository.save }
       redirect_to repositories_path
     else
       render :new, status: :unprocessable_content
@@ -36,7 +36,7 @@ class RepositoriesController < ApplicationController
                     .find { |r| r.id == params.expect(:github_id).to_i }
     Repository.connect(current_project, repo, installation) if repo
     redirect_to repositories_path
-  rescue Repository::GrantChanged => e
+  rescue Repository::GrantChanged, ActiveRecord::RecordInvalid => e
     redirect_to repositories_path, alert: e.message
   end
 
