@@ -17,9 +17,9 @@ RSpec.describe "Application flows" do
     service = "arn:aws:ecs:us-east-1:111111111111:service/main/shop-web"
     rows = [
       { arn: lb, resource_type: "elasticloadbalancing:loadbalancer", service: "elasticloadbalancing",
-        details: { "target_groups" => [group, other_group], "services" => [service] } },
-      { arn: service, resource_type: "ecs:service", service: "ecs", tags: { "application" => "shop" },
-        details: { "target_groups" => [group] } }
+        details: { "target_groups" => [group, other_group], "services" => [service],
+                   "target_group_services" => { group => [service], other_group => [] } } },
+      { arn: service, resource_type: "ecs:service", service: "ecs", tags: { "application" => "shop" } }
     ]
     IndexStore.new(project).replace_inventory(account.slug, rows)
 

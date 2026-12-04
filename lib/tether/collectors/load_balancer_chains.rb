@@ -33,12 +33,18 @@ module Tether
         listeners = client.describe_listeners(load_balancer_arn: resource["arn"]).listeners.map(&:listener_arn)
         groups = client.describe_target_groups(load_balancer_arn: resource["arn"]).target_groups
                        .map(&:target_group_arn)
-        behind = groups.flat_map { |group| services.fetch(group, []) }.uniq
-        { "listeners" => listeners, "target_groups" => groups,
-          "services" => behind.map(&:first), "task_definitions" => behind.map(&:last) }
+        chain_details(listeners, groups, services)
       rescue Aws::Errors::ServiceError => e
         @progress.call("load balancer #{resource['arn']}: #{e.message}")
         {}
+      end
+
+      def chain_details(listeners, groups, services)
+        memberships = groups.to_h { |group| [group, services.fetch(group, []).uniq] }
+        behind = memberships.values.flatten(1).uniq
+        { "listeners" => listeners, "target_groups" => groups,
+          "target_group_services" => memberships.transform_values { |members| members.map(&:first) },
+          "services" => behind.map(&:first), "task_definitions" => behind.map(&:last) }
       end
 
       # Target group ARN => [[service ARN, task definition ARN], ...]

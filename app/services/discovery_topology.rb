@@ -43,12 +43,23 @@ class DiscoveryTopology
   end
 
   def balancer_links(details, services, selected)
+    return recorded_links(details["target_group_services"], services, selected) if details.key?("target_group_services")
+
     groups = Array(details["target_groups"])
     observed = Array(details["services"])
     return target_services(groups, services, observed) unless selected
 
     observed.each { |member| service(member) }
     groups.index_with { [] }.merge(target_services(groups, services | observed, observed))
+  end
+
+  def recorded_links(memberships, services, selected)
+    if selected
+      memberships.each_value { |members| members.each { |member| service(member) } }
+      return memberships
+    end
+
+    memberships.transform_values { |members| members & services }.reject { |_, members| members.empty? }
   end
 
   def target_services(groups, services, observed)
