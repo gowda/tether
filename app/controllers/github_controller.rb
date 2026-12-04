@@ -35,13 +35,21 @@ class GithubController < ActionController::Base # rubocop:disable Rails/Applicat
     return head(:unauthorized) unless GithubApp.valid_webhook?(body, request.headers["X-Hub-Signature-256"])
 
     event = JSON.parse(body)
-    if request.headers["X-GitHub-Event"] == "installation" && %w[deleted suspend].include?(event["action"])
-      GithubInstallation.where(installation_id: event.dig("installation", "id")).destroy_all
-    end
+    revoke_installation(request.headers["X-GitHub-Event"], event)
     head :no_content
   end
 
   private
+
+  def revoke_installation(type, event)
+    installation_id = event.dig("installation", "id")
+    if type == "installation" && %w[deleted suspend].include?(event["action"])
+      GithubGrant.revoke(installation_id)
+    elsif type == "installation_repositories" && event["action"] == "removed"
+      ids = Array(event["repositories_removed"]).map { |repository| repository.fetch("id") }
+      GithubGrant.revoke(installation_id, repository_ids: ids)
+    end
+  end
 
   def attach_installation(project, github, installation_id, token)
     account = github.installation(installation_id).fetch("account")

@@ -35,6 +35,13 @@ RSpec.describe "GitHub connection" do
     { "Accept" => Mime[:turbo_stream].to_s }
   end
 
+  def event(type, action, **payload)
+    body = { action: action, installation: { id: 99 }, **payload }.to_json
+    signature = "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', 'hook-secret', body)}"
+    headers = { "X-Hub-Signature-256" => signature, "X-GitHub-Event" => type, "CONTENT_TYPE" => "application/json" }
+    post "/github/webhooks", params: body, headers: headers
+  end
+
   context "when signed in" do
     before { sign_in_to(tenant[0], tenant[1]) }
 
@@ -170,6 +177,34 @@ RSpec.describe "GitHub connection" do
                 "CONTENT_TYPE" => "application/json" }
     post "/github/webhooks", params: body, headers: headers
     expect(response).to have_http_status(:no_content)
+    expect(project.reload.github_installation).to be_nil
+  end
+
+  it "disconnects revoked repositories and prevents a paused collector from publishing" do
+    grant = install
+    repository = Repository.connect(project, repos.first, grant)
+    kept = Repository.connect(project, repos.last, grant)
+    checkout = instance_double(RepositoryCheckout)
+    allow(RepositoryCheckout).to receive(:new).and_return(checkout)
+    allow(checkout).to receive(:open) do |&continuation|
+      2.times do
+        event("installation_repositories", "removed", repositories_removed: [{ id: 11 }])
+        expect(response).to have_http_status(:no_content)
+      end
+      continuation.call("/fixture/checkout")
+    end
+    mapper = instance_double(CodeMap)
+    allow(CodeMap).to receive(:new).and_return(mapper)
+    allow(mapper).to receive(:refresh) do |_path, commit:|
+      commit.call { raise "Revoked collector published" }
+    end
+
+    CodeHistoryJob.perform_now(repository)
+    expect(project.repositories.reload).to contain_exactly(kept)
+    expect(grant.reload.repository_ids).to eq([12])
+    event("installation", "suspend")
+    expect(response).to have_http_status(:no_content)
+    expect(project.repositories.reload).to be_empty
     expect(project.reload.github_installation).to be_nil
   end
 
