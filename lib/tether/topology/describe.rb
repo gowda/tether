@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
+require_relative "describe/details"
+
 module Tether
   class Topology
     # Words for each node: what kind of thing it is, its name, and the one or
     # two facts that say what it does.
     module Describe
+      include Details
+
       KINDS = {
         "aws_lb" => "Load balancer", "aws_lb_listener" => "Listener", "aws_lb_listener_rule" => "Listener rule",
         "aws_lb_target_group" => "Target group", "aws_route53_record" => "DNS record",
@@ -28,43 +32,27 @@ module Tether
       end
 
       NAMES = {
-        "aws_lb_listener" => ->(a, _) { "#{a['protocol']} :#{a['port']}".strip },
-        "aws_lb_listener_rule" => ->(_, node) { Describe.route(node) },
-        "aws_iam_role_policy_attachment" => ->(a, _) { a["policy_arn"].to_s.split("/").last },
-        "aws_ecs_task_definition" => ->(a, _) { "#{a['family']}:#{a['revision']}" },
-        "aws_sns_topic_subscription" => ->(a, _) { "#{a['protocol']} #{a['endpoint'].to_s.sub(/\Aarn:.*:/, '')}" },
-        "aws_route53_record" => ->(a, _) { a["fqdn"] },
-        "aws_route53_health_check" => ->(a, _) { a["fqdn"] },
-        "aws_appautoscaling_target" => ->(a, _) { a["resource_id"] }
-      }.freeze
-
-      DETAILS = {
-        "aws_lb" => ->(a) { "#{a['load_balancer_type']} · #{a['dns_name']}" },
-        "aws_lb_target_group" => lambda do |a|
-          "#{a['protocol']} :#{a['port']} · health check #{(Array(a['health_check']).first || {})['path']}"
-        end,
-        "aws_lb_listener_rule" => ->(a) { [Describe.rule_action(a), "priority #{a['priority']}"] },
-        "aws_ecs_service" => ->(a) { "#{a['launch_type']} · #{a['desired_count']} desired" },
-        "aws_ecs_task_definition" => ->(a) { "#{a['cpu']} CPU · #{a['memory']} MB" },
-        "aws_appautoscaling_target" => ->(a) { "#{a['min_capacity']} to #{a['max_capacity']} tasks" },
-        "aws_cloudwatch_metric_alarm" => ->(a) { Describe.alarm_text(a) },
-        "aws_cloudwatch_event_rule" => ->(a) { Describe.event_pattern(a["event_pattern"]) },
-        "aws_route53_health_check" => ->(a) { "#{a['type']} #{a['resource_path']}" },
-        "aws_security_group" => ->(a) { a["description"] },
-        "aws_cloudwatch_log_group" => ->(a) { a["retention_in_days"] && "kept #{a['retention_in_days']} days" }
+        "aws_lb_listener" => :listener_name,
+        "aws_lb_listener_rule" => :route,
+        "aws_iam_role_policy_attachment" => :policy_name,
+        "aws_ecs_task_definition" => :task_definition_name,
+        "aws_sns_topic_subscription" => :subscription_name_text,
+        "aws_route53_record" => :dns_name,
+        "aws_route53_health_check" => :dns_name,
+        "aws_appautoscaling_target" => :scaling_name
       }.freeze
 
       def name(node)
         a = node.attributes
         namer = NAMES[node.type]
-        return namer.call(a, node) if namer
+        return send(namer, node) if namer
 
         a["name"] || a["alarm_name"] || a["configuration_set_name"] || (a["arn"] || a["id"]).to_s.split(%r{[:/]}).last
       end
 
       def details(node)
-        describer = DETAILS[node.type]
-        texts = describer ? Array(describer.call(node.attributes)) : []
+        describer = Details::DETAILS[node.type]
+        texts = describer ? Array(send(describer, node.attributes)) : []
         texts.compact.reject { |text| text.to_s.strip.empty? || text.strip == "·" }
       end
 
@@ -107,6 +95,30 @@ module Tether
       rescue JSON::ParserError
         json
       end
+
+      private
+
+      def listener_name(node)
+        a = node.attributes
+        "#{a['protocol']} :#{a['port']}".strip
+      end
+
+      def policy_name(node)
+        node.attributes["policy_arn"].to_s.split("/").last
+      end
+
+      def task_definition_name(node)
+        a = node.attributes
+        "#{a['family']}:#{a['revision']}"
+      end
+
+      def subscription_name_text(node)
+        a = node.attributes
+        "#{a['protocol']} #{a['endpoint'].to_s.sub(/\Aarn:.*:/, '')}"
+      end
+
+      def dns_name(node) = node.attributes["fqdn"]
+      def scaling_name(node) = node.attributes["resource_id"]
     end
   end
 end

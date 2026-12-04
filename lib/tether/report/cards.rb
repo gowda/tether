@@ -10,15 +10,9 @@ module Tether
     # a target group or a service shows a link to that card instead of a copy.
     module Cards
       STAGES = [
-        ["Load balancers", "Where requests enter", lambda { |topology|
-          topology.sections.find do |s|
-            s.title == "Ingress"
-          end&.roots
-        }],
-        ["Target groups", "Where the listener rules send requests",
-         ->(topology) { topology.nodes.select { |n| n.type == "aws_lb_target_group" && !n.folded } }],
-        ["ECS services", "What serves the requests, and the workers beside them",
-         ->(topology) { topology.nodes.select { |n| n.type == "aws_ecs_service" } }]
+        ["Load balancers", "Where requests enter", :ingress_nodes],
+        ["Target groups", "Where the listener rules send requests", :target_group_nodes],
+        ["ECS services", "What serves the requests, and the workers beside them", :ecs_nodes]
       ].freeze
 
       # Shown as their own top-level cards, so nested places link to them.
@@ -29,15 +23,13 @@ module Tether
                       aws_sqs_queue_redrive_policy].freeze
 
       def stages(topology)
-        list = STAGES.map do |title, note, finder|
-          [title, note, stage_nodes(topology, finder)]
-        end
+        list = STAGES.map { |title, note, finder| [title, note, stage_nodes(topology, finder)] }
         list.reject { |_, _, nodes| nodes.empty? }
       end
 
       # Services a target group reaches come before the workers.
       def stage_nodes(topology, finder)
-        Array(finder.call(topology)).sort_by do |node|
+        Array(send(finder, topology)).sort_by do |node|
           [node.parents.empty? ? 1 : 0, topology.short_name(node).to_s]
         end
       end
@@ -60,6 +52,18 @@ module Tether
       end
 
       private
+
+      def ingress_nodes(topology)
+        topology.sections.find { |section| section.title == "Ingress" }&.roots
+      end
+
+      def target_group_nodes(topology)
+        topology.nodes.select { |node| node.type == "aws_lb_target_group" && !node.folded }
+      end
+
+      def ecs_nodes(topology)
+        topology.nodes.select { |node| node.type == "aws_ecs_service" }
+      end
 
       def card_head(topology, node, label)
         kind = topology.kind(node)

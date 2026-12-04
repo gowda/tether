@@ -6,14 +6,11 @@ module Tether
     # alarms: what they belong to, and where traffic goes.
     module TrafficRules
       ALARM_DIMENSIONS = {
-        "LoadBalancer" => ->(value, _all, at) { "arn:aws:elasticloadbalancing:#{at}:loadbalancer/#{value}" },
-        "TargetGroup" => ->(value, _all, at) { "arn:aws:elasticloadbalancing:#{at}:#{value}" },
-        "FunctionName" => ->(value, _all, at) { "arn:aws:lambda:#{at}:function:#{value}" },
-        "QueueName" => ->(value, _all, at) { "arn:aws:sqs:#{at}:#{value}" },
-        "DBInstanceIdentifier" => ->(value, _all, at) { "arn:aws:rds:#{at}:db:#{value}" },
-        "ServiceName" => lambda { |value, all, at|
-          "arn:aws:ecs:#{at}:service/#{all['ClusterName']}/#{value}" if all["ClusterName"]
-        }
+        "LoadBalancer" => ["elasticloadbalancing", "loadbalancer/"],
+        "TargetGroup" => ["elasticloadbalancing", ""],
+        "FunctionName" => ["lambda", "function:"],
+        "QueueName" => ["sqs", ""],
+        "DBInstanceIdentifier" => ["rds", "db:"]
       }.freeze
 
       private
@@ -21,10 +18,20 @@ module Tether
       def alarm(alarm)
         dimensions = alarm.dig("details", "dimensions") || {}
         at = location(alarm)
-        target = dimensions.filter_map { |name, value| ALARM_DIMENSIONS[name]&.call(value, dimensions, at) }
+        target = dimensions.filter_map { |name, value| dimension_arn(name, value, dimensions, at) }
                            .find { |arn| @by_arn.key?(arn) }
         target ||= distribution_by_id(dimensions["DistributionId"])
         own(target, alarm["arn"])
+      end
+
+      def dimension_arn(name, value, dimensions, at)
+        if name == "ServiceName"
+          cluster = dimensions["ClusterName"]
+          return "arn:aws:ecs:#{at}:service/#{cluster}/#{value}" if cluster
+        end
+
+        service, prefix = ALARM_DIMENSIONS[name]
+        "arn:aws:#{service}:#{at}:#{prefix}#{value}" if service
       end
 
       def distribution(distribution)
