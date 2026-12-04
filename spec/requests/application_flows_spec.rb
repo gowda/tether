@@ -60,12 +60,21 @@ RSpec.describe "Application flows" do
       DriftFinding.create!(project: project, repository: repository.name, environment: env,
                            address: "aws_sqs_queue.#{env}", tf_type: "aws_sqs_queue", first_seen_at: Time.current)
     end
+    second = project.repositories.create!(name: "billing", local_path: "/tmp/fixture-billing")
+    project.application_repositories.create!(application: "Checkout", repository: second)
+    billing_state = {
+      repository: second.name, environment: "develop", address: "aws_sqs_queue.billing",
+      type: "aws_sqs_queue", resource_id: "billing", arn: "arn:aws:sqs:us-east-1:111111111111:billing"
+    }
+    IndexStore.new(project).replace_state("develop", "billing.tfstate", [billing_state])
+    DriftFinding.create!(project: project, repository: second.name, environment: "develop",
+                         address: "aws_sqs_queue.billing", tf_type: "aws_sqs_queue", first_seen_at: Time.current)
     context = ProjectContext.new(project)
-    expect(ProjectSummary.new(context, environment: "develop").application("Checkout").drifted).to eq(1)
+    expect(ProjectSummary.new(context, environment: "develop").application("Checkout").drifted).to eq(2)
 
     get application_path("Checkout", env: "develop")
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Request flow")
+    expect(response.body).to include("Request flow", "<h2>billing</h2>", "<h2>shop</h2>")
     expect(response.body).not_to include("No Terraform state")
   end
 end

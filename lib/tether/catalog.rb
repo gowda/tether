@@ -13,10 +13,12 @@ module Tether
   # - hidden: a dependency that AWS created, or account furniture
   # - uncategorized: everything else
   class Catalog
-    class Item < Struct.new(:arn, :name, :service, :resource_type, :region, :tags, :details, :category, :source,
+    class Item < Struct.new(:arn, :name, :service, :resource_type, :region, :tags, :details, :categories, :source,
                             :state, :discovered, :reason, keyword_init: true)
       # Tags that say where a resource belongs come first.
       LEADING_TAGS = %w[environment application managed_by Name].freeze
+
+      def category = categories.first
 
       def pill_tags
         tags.to_h.reject { |key, _| key == "Name" || key.start_with?("aws:") }
@@ -39,8 +41,7 @@ module Tether
 
     # code maps an ARN to the repository whose code describes it.
     # relations: how discovered resources own one another (Relations).
-    # applications: a repository's name mapped to the application it is
-    # linked to; that repository's resources are placed under the application.
+    # applications: repository names mapped to the applications they belong to.
     def initialize(store:, categories:, code: {}, relations: nil, applications: {})
       @state_rows = store.state_rows
       @inventory = store.inventory
@@ -57,7 +58,8 @@ module Tether
 
     # Tabs in display order: repositories, manual categories, then the rest.
     def tabs
-      grouped = items.group_by(&:category)
+      grouped = Hash.new { |hash, name| hash[name] = [] }
+      items.each { |item| item.categories.each { |name| grouped[name] << item } }
       order = grouped.keys.sort_by { |name| [grouped[name].map { |item| tab_rank(item) }.min, name] }
       order.to_h { |name| [name, grouped[name]] }
     end
@@ -139,7 +141,7 @@ module Tether
       by_arn = items.to_h { |item| [item.arn, item] }
       items.select { |item| item.source == :uncategorized }.each do |item|
         owner = placed_owner(item, by_arn)
-        place(item, owner.category, :owned, "part of #{owner.name}") if owner
+        place(item, owner.categories, :owned, "part of #{owner.name}") if owner
       end
       items
     end
@@ -171,15 +173,15 @@ module Tether
       Item.new(arn: identifier, name: display_name(identifier, row["tags"]),
                service: self.class.service_for_terraform_type(row["type"]), resource_type: row["type"],
                region: row["arn"].to_s.split(":")[3], tags: row["tags"], details: {},
-               category: application_of(row["repository"]), source: :terraform,
+               categories: applications_of(rows.map { |entry| entry["repository"] }), source: :terraform,
                state: rows, discovered: false)
     end
 
     def categorize(item, resource)
       if item.state.any?
-        place(item, application_of(item.state.first["repository"]), :terraform)
+        place(item, applications_of(item.state.map { |row| row["repository"] }), :terraform)
       elsif (repository = @code[resource["arn"]])
-        place(item, application_of(repository), :code)
+        place(item, applications_of(Array(repository)), :code)
       elsif (category = @categories.category_for(resource))
         place(item, category, :manual)
       elsif (reason = hidden_reason(resource))
@@ -189,12 +191,12 @@ module Tether
       end
     end
 
-    def application_of(repository)
-      @applications.fetch(repository, repository)
+    def applications_of(repositories)
+      repositories.flat_map { |repository| @applications.fetch(repository, [repository]) }.uniq
     end
 
     def place(item, category, source, reason = nil)
-      item.category = category
+      item.categories = Array(category)
       item.source = source
       item.reason = reason
       item

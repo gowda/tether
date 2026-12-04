@@ -1,0 +1,1 @@
+<%= safe_join(project_context.applications_for(repository).map { |name| link_to(name, application_path(name, anchor: local_assigns[:anchor])) }, ", ") %>

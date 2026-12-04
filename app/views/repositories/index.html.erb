@@ -42,7 +42,7 @@
       <tbody>
         <% @repositories.each do |repository| %>
           <tr>
-            <td><%= link_to repository.name, application_path(project_context.application_for(repository)) %>
+            <td><%= render "shared/repository_applications", repository: repository %>
               <div class="tiny muted"><%= repository.github_url ? link_to("GitHub", repository.github_url) : tag.span(repository.local_path, class: "mono") %></div></td>
             <td class="mono small"><%= repository.terraform_dir %></td>
             <td class="small"><%= BranchList.format(repository.branches).gsub("\n", ", ").presence || tag.span("Set the branch of each environment", class: "muted") %></td>

@@ -4,7 +4,9 @@
   <div class="stack-tight">
     <h1><%= @name %></h1>
     <p class="small muted">
-      <% if @repository&.github_url %><%= link_to @repository.github, @repository.github_url %> · <%= @repository.branch_for(current_environment) %><% end %>
+      <% @repositories.each do |repository| %>
+        <span><%= link_to repository.name, (repository.github_url || edit_repository_path(repository)) %> <%= repository.branch_for(current_environment) %></span>
+      <% end %>
       <% if @summary.cost %> · Cost: <%= money(@summary.cost, "USD") %> / mo<% end %>
     </p>
   </div>
@@ -18,7 +20,7 @@
     <% @summary.signals.each do |signal| %><span><%= link_to signal.message, resource_for_path(signal.arn) %></span><% end %></div>
 <% end %>
 
-<%= render "applications/connect_repository" unless @repository %>
+<%= render "applications/connect_repository" %>
 
 <div class="tabs" role="tablist">
   <% ApplicationsController::TABS.each do |key, label| %>
@@ -26,10 +28,9 @@
   <% end %>
 </div>
 
-<% if @topology.nodes.empty? %>
-  <p class="muted">No Terraform state for <%= @name %> in <%= current_environment %>.</p>
-<% else %>
-  <%= render "applications/#{@tab}", flow: @flow, topology: @topology %>
+<% @topologies.each do |repository, topology| %>
+  <% if repository %><h2><%= repository.name %></h2><% end %>
+  <%= render "applications/#{@tab}", flow: RequestFlow.new(topology), topology: topology %>
 <% end %>
 
 <% if @discovery_flow %>
@@ -39,4 +40,4 @@
   </section>
 <% end %>
 
-<% if @repository %><%= render "applications/code", repository: @repository, mappings: @repository.code_mappings.in_environment(current_environment) %><% end %>
+<%= render "applications/repository_code", repositories: @repositories %>

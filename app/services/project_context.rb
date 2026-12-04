@@ -47,30 +47,29 @@ class ProjectContext
   # ones that are already categories.
   def repository_names
     @repository_names ||= ((project.repositories.order(:name).pluck(:name) - linked_applications.keys) +
-                           items.select { |i| %i[terraform code].include?(i.source) }.map(&:category)).uniq -
+                           items.select { |i| %i[terraform code].include?(i.source) }.flat_map(&:categories)).uniq -
                           category_names
   end
 
-  # The application a repository's resources are listed under.
-  def application_for(repository)
-    linked_applications.fetch(repository.name, repository.name)
+  def applications_for(repository)
+    linked_applications.fetch(repository.name, [repository.name])
   end
 
-  # A repository's name mapped to the application it is linked to.
   def linked_applications
-    @linked_applications ||= project.application_repositories.joins(:repository)
-                                    .pluck("repositories.name", :application).to_h
+    @linked_applications ||= project.application_repositories.joins(:repository).order(:application)
+                                    .pluck("repositories.name", :application)
+                                    .group_by(&:first).transform_values { |links| links.map(&:last) }
   end
 
   # The application or repository tab whose name makes this slug.
   def application_named(slug)
-    (repository_names + category_names).find { |name| name.parameterize == slug }
+    (repository_names + category_names + linked_applications.values.flatten).find { |name| name.parameterize == slug }
   end
 
-  # The repository linked to an application, or the one it is named after.
-  def repository_for(application)
-    project.application_repositories.find_by(application: application)&.repository ||
-      project.repositories.find_by(name: application)
+  def repositories_for(application)
+    names = linked_applications.filter_map { |name, applications| name if applications.include?(application) }
+    names << application unless linked_applications.key?(application)
+    project.repositories.where(name: names).order(:name)
   end
 
   def items_in(category)
@@ -138,7 +137,7 @@ class ProjectContext
                                 .pluck(:arns, "repositories.name")
                                 .each_with_object({}) do |(arns, name), owners|
       arns.each do |arn|
-        owners[arn] ||= name
+        (owners[arn] ||= []) << name unless owners.fetch(arn, []).include?(name)
       end
     end
   end

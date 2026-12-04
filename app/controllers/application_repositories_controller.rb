@@ -19,8 +19,7 @@ class ApplicationRepositoriesController < ApplicationController
     repo = @choices.find { |r| r.full_name.casecmp?(@chosen) }
     return render_form unless repo
 
-    link = current_project.application_repositories.find_or_initialize_by(application: @name)
-    link.update!(repository: Repository.connect(current_project, repo, @installation))
+    connect(repo)
     render turbo_stream: turbo_stream.refresh(request_id: nil)
   rescue Repository::GrantChanged => e
     @github_error = e.message
@@ -36,6 +35,13 @@ class ApplicationRepositoriesController < ApplicationController
 
   def set_application
     @name = project_context.application_named(params[:slug]) or raise ActiveRecord::RecordNotFound
+  end
+
+  def connect(repo)
+    SourceLock.synchronize(current_project.id) do
+      repository = Repository.connect(current_project, repo, @installation)
+      current_project.application_repositories.find_or_create_by!(application: @name, repository: repository)
+    end
   end
 
   def choices

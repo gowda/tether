@@ -1,11 +1,11 @@
 <% content_for :title, @name %>
 <p class="breadcrumb"><%= link_to "Applications", root_path %> / <%= @name %></p>
 <h1><%= @name %></h1>
-<% if @repository %>
-  <p class="small muted"><%= pluralize(@items.size, "resource") %> described by the code in <%= link_to_if @repository.github_url, @repository.name, @repository.github_url %>.</p>
+<% if @repositories.any? %>
+  <p class="small muted"><%= pluralize(@items.size, "resource") %> described by the code in <%= safe_join(@repositories.map { |repo| link_to(repo.name, repo.github_url || edit_repository_path(repo)) }, ", ") %>.</p>
 <% else %>
   <p class="small muted"><%= pluralize(@items.size, "resource") %> in this category, matched by the rules in <%= link_to "Categories", edit_categories_path %>.</p>
 <% end %>
-<%= render "applications/connect_repository" unless @repository %>
+<%= render "applications/connect_repository" %>
 <%= render "shared/items_by_service", items: @items %>
-<% if @repository %><%= render "applications/code", repository: @repository, mappings: @repository.code_mappings.in_environment(current_environment) %><% end %>
+<%= render "applications/repository_code", repositories: @repositories %>

@@ -73,7 +73,7 @@ module Tether
     method_option :arn, type: :array, default: []
     def generate
       items = catalog.items.select do |item|
-        item.discovered && (item.category == options[:category] || options[:arn].include?(item.arn))
+        item.discovered && (item.categories.include?(options[:category]) || options[:arn].include?(item.arn))
       end
       raise Error, "nothing selected: pass --category or --arn" if items.empty?
 

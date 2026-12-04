@@ -3,7 +3,7 @@
 <% repository = row && current_project.repositories.find_by(name: row["repository"]) %>
 <p class="breadcrumb">
   <%= link_to "Applications", root_path %> /
-  <%= link_to @item.category, @item.category == Tether::Catalog::UNCATEGORIZED ? uncategorized_path : (@item.category == Tether::Catalog::HIDDEN ? hidden_path : application_path(@item.category)) %> /
+  <%= safe_join(@item.categories.map { |name| link_to(name, { Tether::Catalog::UNCATEGORIZED => uncategorized_path, Tether::Catalog::HIDDEN => hidden_path }.fetch(name) { application_path(name) }) }, ", ") %> /
   <%= @item.name %>
 </p>
 <div class="row-between">
@@ -14,7 +14,7 @@
   </div>
   <div class="row">
     <span class="chip"><%= { terraform: "Tracked by code", code: "Described by code", owned: "Part of another resource" }.fetch(@item.source) { @item.source.to_s.humanize } %></span>
-    <% if @item.source == :terraform %><%= link_to "Show in flow", application_path(@item.category), class: "btn" %>
+    <% if @item.source == :terraform %><% @item.categories.each do |name| %><%= link_to "Show in flow#{": #{name}" if @item.categories.many?}", application_path(name), class: "btn" %><% end %>
     <% elsif @item.discovered %><%= link_to "Generate Terraform", new_terraform_path(arns: [@item.arn]), class: "btn" %><% end %>
   </div>
 </div>
@@ -61,9 +61,9 @@
           <div class="row-between"><h2>Code origin</h2>
             <% if (url = mapping.repository.github_blob_url(mapping.mapping_block)) %><%= link_to "Open on GitHub ↗", url, target: "_blank", rel: "noopener" %><% end %></div>
           <p class="small"><span class="badge <%= 'ok' unless mapping.level == 'ambiguous' %>"><%= mapping.mapping_level_label %></span>
-            <%= link_to mapping.repository.name, application_path(project_context.application_for(mapping.repository)) %><%= " · #{mapping.environment}" if mapping.environment.present? %></p>
+            <%= render "shared/repository_applications", repository: mapping.repository %><%= " · #{mapping.environment}" if mapping.environment.present? %></p>
           <% if mapping.level == "ambiguous" %>
-            <p class="small">This block could describe <%= pluralize(mapping.candidates.size, "resource") %>, this one among them. <%= link_to "Pick the right one", application_path(project_context.application_for(mapping.repository), anchor: dom_id(mapping)) %>.</p>
+            <p class="small">This block could describe <%= pluralize(mapping.candidates.size, "resource") %>, this one among them. Pick the right one in <%= render "shared/repository_applications", repository: mapping.repository, anchor: dom_id(mapping) %>.</p>
           <% end %>
           <p class="small mono"><%= render "shared/block_location", repository: mapping.repository, block: mapping.mapping_block, address: mapping.block_address %></p>
           <% if mapping.code.present? %><div class="code"><%= render "shared/numbered_code", code: mapping.code, first_line: mapping.first_line %></div><% end %>
@@ -83,7 +83,7 @@
     <section class="panel"><h2>Details</h2>
       <table class="list"><tbody>
         <tr><th>Type</th><td><%= @node ? @topology.kind(@node) : @item.resource_type %></td></tr>
-        <tr><th>Application</th><td><%= @item.category %></td></tr>
+        <tr><th>Application</th><td><%= @item.categories.join(", ") %></td></tr>
         <% if row %><tr><th>Environment</th><td><%= row["environment"] %> · <span class="mono small"><%= row["state_key"] %></span></td></tr><% end %>
         <tr><th>Region</th><td><%= @item.region %></td></tr>
         <tr><th>ARN</th><td class="mono small" style="word-break: break-all"><%= @item.arn %></td></tr>

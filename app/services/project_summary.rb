@@ -3,7 +3,8 @@
 # Counts for the overview and the application header: what each
 # application tracks, what needs attention, and the services in use.
 class ProjectSummary
-  App = Struct.new(:name, :repository, :tracked, :drifted, :signals, :health, :cost, :capabilities, keyword_init: true)
+  App = Struct.new(:name, :repositories, :tracked, :drifted, :signals, :health, :cost, :capabilities,
+                   keyword_init: true)
 
   def initialize(project_context, environment:)
     @project_context = project_context
@@ -24,17 +25,18 @@ class ProjectSummary
   end
 
   def applications
-    names = @project_context.repository_names + @project_context.linked_applications.values
+    names = @project_context.repository_names + @project_context.linked_applications.values.flatten
     names.uniq.map { |name| application(name) }
   end
 
   def application(name)
-    repository = @project_context.repository_for(name)
+    repositories = @project_context.repositories_for(name)
+    repository_names = repositories.map(&:name).presence || [name]
     resources = @project_context.items_in(name)
     arns = resources.to_set(&:arn)
-    App.new(name: name, repository: repository,
+    App.new(name: name, repositories: repositories,
             tracked: resources.count { |item| %i[terraform code].include?(item.source) },
-            drifted: drift.fetch(repository&.name || name, 0), signals: hints_for(arns),
+            drifted: repository_names.sum { |repository| drift.fetch(repository, 0) }, signals: hints_for(arns),
             health: health_for(resources), cost: application_cost(name), capabilities: capabilities_for(name))
   end
 

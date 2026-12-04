@@ -26,9 +26,12 @@ RSpec.describe Tether::Catalog do
     expect(tab("shop")).to eq(%w[sg-0def shop-orders web])
   end
 
-  it "puts a linked repository's resources under its application" do
-    linked = described_class.new(store: store, categories: categories, applications: { "shop" => "storefront" })
+  it "puts each repository resource in both application tabs without duplicating it" do
+    applications = { "shop" => %w[checkout storefront] }
+    linked = described_class.new(store: store, categories: categories, applications: applications)
     expect(linked.tabs.fetch("storefront").map(&:name).sort).to eq(%w[sg-0def shop-orders web])
+    expect(linked.tabs.fetch("checkout")).to eq(linked.tabs.fetch("storefront"))
+    expect(linked.items.size).to eq(catalog.items.size)
     expect(linked.tabs).not_to have_key("shop")
   end
 
@@ -42,9 +45,10 @@ RSpec.describe Tether::Catalog do
     owner = catalog.tabs.fetch("shop").find { |i| i.name == "web" }
     part = catalog.tabs.fetch("Uncategorized").find { |i| i.name == "shop-web:8" }
     relations = Struct.new(:owners_of) { def owners(arn) = owners_of.fetch(arn, []) }.new({ part.arn => [owner.arn] })
-    item = described_class.new(store: store, categories: categories, relations: relations).items
+    item = described_class.new(store: store, categories: categories, relations: relations,
+                               applications: { "shop" => %w[checkout storefront] }).items
                           .find { |i| i.arn == part.arn }
-    expect([item.category, item.source, item.reason]).to eq(["shop", :owned, "part of web"])
+    expect([item.categories, item.source, item.reason]).to eq([%w[checkout storefront], :owned, "part of web"])
   end
 
   it "applies categories.yml before Uncategorized" do

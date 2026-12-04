@@ -80,8 +80,24 @@ RSpec.describe "GitHub connection" do
 
         get "/apps/cache"
         expect(response.body).to include("described by the code in")
-        expect(response.body).not_to include('src="/apps/cache/repository"')
+        expect(response.body).to include('src="/apps/cache/repository"')
         expect(response.body).not_to include('href="/apps/acme-infra"')
+      end
+
+      it "adds links in both directions without replacing or duplicating them" do
+        install
+        rules = "categories:\n  cache:\n    - arn: fixture-cache\n  web:\n    - arn: fixture-web\n"
+        project.set_setting(ProjectContext::CATEGORIES_KEY, rules)
+        links = [%w[cache acme/infra], %w[cache acme/web], %w[web acme/infra], %w[cache acme/infra]]
+        links.each do |app, repo|
+          post "/apps/#{app}/repository", params: { repository: repo }, headers: turbo
+          expect(response).to have_http_status(:ok)
+        end
+
+        context = ProjectContext.new(project)
+        expect(context.repositories_for("cache").map(&:name)).to eq(%w[acme/infra acme/web])
+        expect(context.applications_for(project.repositories.find_by!(name: "acme/infra"))).to eq(%w[cache web])
+        expect(project.application_repositories.count).to eq(3)
       end
 
       it "says under the field when the repository is not one Tether can read" do
