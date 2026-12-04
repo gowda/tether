@@ -24,9 +24,14 @@
   <% end %>
 </div>
 
+<% flows = @topologies.transform_values do |topology|
+     routed_nodes = topology.equal?(@topologies[nil]) ? (@routed_state_nodes || {}) : {}
+     RequestFlow.new(topology, hidden_workers: @hidden_workers, routed_nodes: routed_nodes)
+   end
+   any_balancer = flows.each_value.any? { |flow| flow.rows.any? } %>
 <% @topologies.each do |repository, topology| %>
   <% if repository %><h2><%= repository.name %></h2><% end %>
-  <%= render "applications/#{@tab}", flow: RequestFlow.new(topology, hidden_workers: @hidden_workers), topology: topology %>
+  <%= render "applications/#{@tab}", flow: flows.fetch(repository), topology: topology, any_balancer: any_balancer %>
 <% end %>
 
 <% if @discovery_items.any? %>

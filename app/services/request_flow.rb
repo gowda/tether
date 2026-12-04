@@ -18,9 +18,10 @@ class RequestFlow
 
   attr_reader :topology
 
-  def initialize(topology, hidden_workers: [])
+  def initialize(topology, hidden_workers: [], routed_nodes: {})
     @topology = topology
     @hidden_workers = hidden_workers
+    @routed_nodes = routed_nodes
   end
 
   def rows
@@ -95,6 +96,9 @@ class RequestFlow
     services = group ? group.children.map(&:node).select { |node| node.type == "aws_ecs_service" } : []
     return [Row.new(**base)] if services.empty?
 
-    services.map { |service| Row.new(**base, service: service, tasks: tasks(service)) }
+    services.map do |service|
+      node = @routed_nodes.fetch(service.arn, service)
+      Row.new(**base, service: node, tasks: tasks(node))
+    end
   end
 end

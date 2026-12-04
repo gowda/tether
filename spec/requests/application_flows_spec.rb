@@ -153,18 +153,27 @@ RSpec.describe "Application flows" do
     prefix = "arn:aws:elasticloadbalancing:us-east-1:111111111111:"
     balancer = "#{prefix}loadbalancer/app/shared-balancer/a"
     group = "#{prefix}targetgroup/fixture/b"
+    cluster = "arn:aws:ecs:us-east-1:111111111111:cluster/main"
+    security_group = "arn:aws:ec2:us-east-1:111111111111:security-group/sg-state"
     store = IndexStore.new(project)
     store.replace_inventory(account.slug, [
                               { arn: balancer, service: "elasticloadbalancing",
                                 resource_type: "elasticloadbalancing:loadbalancer",
                                 details: { "target_group_services" => { group => [service] } } },
-                              { arn: service, service: "ecs", resource_type: "ecs:service" }
+                              { arn: service, service: "ecs", resource_type: "ecs:service" },
+                              { arn: cluster, service: "ecs", resource_type: "ecs:cluster",
+                                details: { "tasks_listed" => true } }
                             ])
     state = { repository: repo.name }
+    network = [{ "security_groups" => ["sg-state"] }]
     store.replace_state(account.slug, "develop.tfstate", [
                           state.merge(environment: "develop", type: "aws_ecs_service",
                                       address: "aws_ecs_service.shared", arn: service,
-                                      attributes: { "name" => "shared-service" })
+                                      attributes: { "name" => "shared-service", "arn" => service, "desired_count" => 2,
+                                                    "network_configuration" => network }),
+                          state.merge(environment: "develop", type: "aws_security_group",
+                                      address: "aws_security_group.state", arn: security_group, resource_id: "sg-state",
+                                      attributes: { "id" => "sg-state", "name" => "state-support" })
                         ])
     store.replace_state(account.slug, "production.tfstate", [
                           state.merge(environment: "production", type: "aws_lb",
@@ -173,7 +182,12 @@ RSpec.describe "Application flows" do
 
     get application_path("checkout", env: "develop")
     expect(response.body).to include("shared-balancer", "shared-service")
-    expect(response.body).not_to include("Services without a load balancer")
+    nodes = response.parsed_body.css('.node[title="shared-service"]')
+    expect(nodes.size).to eq(1)
+    expect(nodes.first["class"]).to include("warn")
+    expect(nodes.first["class"]).not_to include("foreign")
+    expect(response.body).to include("0 of 2 desired", "state-support")
+    expect(response.body).not_to include("Services without a load balancer", "No load balancer leads")
   end
 
   it "counts only resources in the selected environment on the category page" do

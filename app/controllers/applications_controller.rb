@@ -37,6 +37,7 @@ class ApplicationsController < ApplicationController
 
     discovered_paths = routed_service_arns([topology])
     @hidden_workers = unrouted_state_services.select { |node| discovered_paths.include?(service_arn(node)) }
+    @routed_state_nodes = @hidden_workers.index_by { |node| service_arn(node) }
     @topologies[nil] = topology
   end
 
