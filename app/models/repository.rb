@@ -55,8 +55,8 @@ class Repository < ApplicationRecord
     "https://github.com/#{github}/commit/#{sha}" if github && sha
   end
 
-  # The checkout the history collector reads: a local path in development,
-  # or a clone that CodeHistoryJob keeps under storage/repos.
+  # The configured local path or legacy path used in project configuration.
+  # RepositoryCheckout opens a temporary clone for each remote collection.
   def checkout_path
     local_path.presence || Rails.root.join("storage", "repos", project_id.to_s, name).to_s
   end
