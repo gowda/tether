@@ -310,6 +310,20 @@ RSpec.describe "Pages" do
     expect(ProjectContext.new(project.reload).category_names).to eq(["shop"])
   end
 
+  it "preserves a category accepted before the request obtains the project lock" do
+    saved = { "categories" => { "First" => [{ "arn" => "arn:aws:s3:::first" }] } }
+    allow(SourceLock).to receive(:synchronize).with(project.id).and_wrap_original do |original, id, &block|
+      original.call(id) do
+        project.set_setting(ProjectContext::CATEGORIES_KEY, saved.to_yaml)
+        block.call
+      end
+    end
+
+    post accept_categories_path, params: { category: "Second", arns: ["arn:aws:s3:::second"] }
+    expect(response).to have_http_status(:redirect)
+    expect(ProjectContext.new(project).category_names).to eq(%w[First Second])
+  end
+
   it "routes identical short state IDs to distinct resources" do
     row = { repository: "shop", type: "aws_s3_bucket_policy", resource_id: "fixture-only",
             address: "aws_s3_bucket_policy.fixture" }

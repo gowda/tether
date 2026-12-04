@@ -24,10 +24,10 @@ class CategoriesController < ApplicationController
   # them under their suggested names, or a category for the selected
   # resources.
   def accept
-    @yaml = project_context.categories_yaml
-    rules = CategoryRules.new(@yaml)
-    add_rules(rules)
     SourceLock.synchronize(current_project.id) do
+      @yaml = project_context.categories_yaml
+      rules = CategoryRules.new(@yaml)
+      add_rules(rules)
       rules.validate!(current_project)
       current_project.set_setting(ProjectContext::CATEGORIES_KEY, rules.to_yaml)
     end
