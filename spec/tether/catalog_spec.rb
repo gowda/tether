@@ -35,6 +35,59 @@ RSpec.describe Tether::Catalog do
     expect(linked.tabs).not_to have_key("shop")
   end
 
+  it "prefers exact ARNs and limits short-ID matches to the inventory account and ARN location" do
+    exact = "arn:aws:ec2:us-east-1:111111111111:security-group/sg-0abc"
+    fallback = "arn:aws:ec2:us-east-1:111111111111:security-group/sg-extra"
+    inventory = [exact, fallback].map do |arn|
+      { arn: arn, region: "us-east-1", resource_type: "ec2:security-group", service: "ec2" }
+    end
+    store.replace_inventory("develop", inventory)
+    base = { repository: "extra", environment: "develop", type: "aws_security_group", resource_id: "sg-extra" }
+    rows = [
+      base.merge(address: "aws_security_group.exact_id", resource_id: "sg-0abc"),
+      base.merge(address: "aws_security_group.fallback"),
+      base.merge(address: "aws_security_group.west", arn: fallback.sub("us-east-1", "us-west-2"))
+    ]
+    store.replace_state("develop", "extra.tfstate", rows)
+    store.replace_state("other", "other.tfstate", [base.merge(address: "aws_security_group.other")])
+
+    found = catalog.items.select(&:discovered).to_h { |item| [item.arn, item] }
+    expect(found.fetch(exact).state.map { |row| row["repository"] }).to eq(%w[shop extra])
+    expect(found.fetch(fallback).state.map { |row| row["address"] }).to eq(["aws_security_group.fallback"])
+  end
+
+  it "joins an S3 bucket's ARN-less parts only within its own account" do
+    bucket = "fixture-bucket"
+    arn = "arn:aws:s3:::#{bucket}"
+    store.replace_inventory("develop", [{ arn: arn, resource_type: "s3:bucket", service: "s3" }])
+    types = %w[aws_s3_bucket aws_s3_bucket_policy aws_s3_bucket_versioning aws_s3_bucket_public_access_block]
+    base = { repository: "buckets", environment: "develop", resource_id: bucket }
+    rows = types.map { |type| base.merge(type: type, address: "#{type}.fixture") }
+    rows.first[:arn] = arn
+    distinct = rows.last.merge(address: "aws_s3_bucket_public_access_block.distinct", arn: "arn:aws:s3:::distinct")
+    store.replace_state("develop", "buckets.tfstate", rows + [distinct])
+    store.replace_state("other", "other.tfstate", [rows[1]])
+
+    items = catalog.tabs.fetch("buckets")
+    bucket_items = items.reject { |item| item.arn == distinct[:arn] || item.state.first["account"] == "other" }
+    expect(bucket_items.map(&:arn)).to eq([arn])
+    expect(bucket_items.first.state.map { |row| [row["account"], row["type"]] })
+      .to contain_exactly(*types.map { |type| ["develop", type] })
+    expect(items.any? { |item| item.state.any? { |row| row["account"] == "other" } }).to be(true)
+  end
+
+  it "keeps unqualified state addresses separate by account and environment" do
+    base = { repository: "extra", type: "aws_security_group", address: "aws_security_group.example",
+             resource_id: "sg-isolated" }
+    store.replace_state("develop", "extra.tfstate", [base.merge(environment: "develop")])
+    store.replace_state("develop", "extra-qa.tfstate", [base.merge(environment: "qa")])
+    store.replace_state("other", "other.tfstate", [base.merge(environment: "develop")])
+
+    items = catalog.items.select { |item| item.arn == "sg-isolated" }
+    expect(items.map { |item| item.state.fetch(0).values_at("account", "environment") })
+      .to contain_exactly(%w[develop develop], %w[develop qa], %w[other develop])
+  end
+
   it "keeps a state resource that discovery did not see" do
     item = catalog.tabs.fetch("shop").find { |i| i.name == "sg-0def" }
     expect(item.discovered).to be(false)

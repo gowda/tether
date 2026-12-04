@@ -125,7 +125,7 @@ module Tether
 
     def discovered_items
       @inventory.map do |resource|
-        owners = state_for(resource["arn"])
+        owners = state_for(resource)
         item = Item.new(arn: resource["arn"], name: display_name(resource["arn"], resource["tags"]),
                         service: resource["service"], resource_type: resource["resource_type"],
                         region: resource["region"], tags: resource["tags"], details: resource["details"] || {},
@@ -152,7 +152,7 @@ module Tether
     end
 
     def undiscovered_state_items
-      matched = @inventory.flat_map { |r| state_for(r["arn"]) }.to_set(&:object_id)
+      matched = @inventory.flat_map { |r| state_for(r) }.to_set(&:object_id)
       @state_rows.reject { |row| matched.include?(row.object_id) }
                  .group_by { |row| state_key(row) }
                  .map { |key, rows| state_item(key, rows) }
@@ -162,7 +162,7 @@ module Tether
     # policy share an ARN and a service. An event target carries the ARN of
     # its target, but another service, so it stays apart.
     def state_key(row)
-      return "#{row['repository']}:#{row['address']}" unless row["arn"]
+      return row.values_at("repository", "account", "environment", "address") unless row["arn"]
 
       "#{self.class.service_for_terraform_type(row['type'])}:#{row['arn']}"
     end
@@ -226,21 +226,35 @@ module Tether
       end
     end
 
-    # The state rows that own an ARN: by ARN, or by an id that ends the ARN,
-    # as a security group id ends its ARN.
-    def state_for(arn)
-      (state_by_arn.fetch(arn, []) + state_by_id(arn)).uniq(&:object_id)
+    def state_for(resource)
+      exact = state_by_arn.fetch(resource["arn"], [])
+      fallback = state_by_id(resource)
+      return fallback if exact.empty?
+
+      exact + fallback.reject { |row| row["arn"] }
     end
 
     def state_by_arn
       @state_by_arn ||= @state_rows.select { |r| r["arn"] }.group_by { |r| r["arn"] }
     end
 
-    def state_by_id(arn)
-      @ids ||= @state_rows.select { |r| r["resource_id"] }.group_by { |r| r["resource_id"] }
-      service = arn.split(":")[2]
-      (@ids.fetch(arn, []) + @ids.fetch(arn.split(%r{[:/]}).last, []))
-        .select { |r| self.class.service_for_terraform_type(r["type"]) == service }
+    def state_by_id(resource)
+      account = resource["account"]
+      return [] if account.to_s.empty?
+
+      arn = resource["arn"]
+      @ids ||= @state_rows.select { |row| row["resource_id"] }.group_by { |row| row["resource_id"] }
+      candidates = @ids.fetch(arn, []) + @ids.fetch(arn.split(%r{[:/]}).last, [])
+      candidates.uniq.select { |row| fallback_match?(row, arn, account) }
+    end
+
+    def fallback_match?(row, arn, account)
+      return false unless row["account"] == account
+
+      zone = arn.split(":").values_at(1, 3, 4)
+      return false if row["arn"] && row["arn"].split(":").values_at(1, 3, 4) != zone
+
+      self.class.service_for_terraform_type(row["type"]) == arn.split(":")[2]
     end
 
     def display_name(arn, tags)
