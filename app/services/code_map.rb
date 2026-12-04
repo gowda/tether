@@ -14,17 +14,10 @@ class CodeMap
   end
 
   def refresh(path, commit: ->(&write) { write.call })
-    branches.map do |environment, branch|
-      sources = files(path, branch)
-      blocks = Tether::TerraformCode.blocks(sources)
-      matcher = CodeMatcher.new(repository: @repository.name, environment: environment,
-                                inventory: @project_context.store.inventory,
-                                state_rows: @project_context.store.state_rows)
-      matches = matcher.match(blocks)
-      head = head_commit(path, branch)
-      commit.call { save(environment, branch, head, sources, matches) }
-      Result.new(environment: environment, branch: branch, blocks: blocks.size, levels: matches.map(&:level).tally)
-    end
+    configured_branches = branches
+    results = configured_branches.map { |environment, branch| refresh_branch(path, environment, branch, commit) }
+    commit.call { @repository.code_mappings.where.not(environment: configured_branches.keys).delete_all }
+    results
   end
 
   # Each environment's branch, or the default branch for every environment.
@@ -33,6 +26,18 @@ class CodeMap
   end
 
   private
+
+  def refresh_branch(path, environment, branch, commit)
+    sources = files(path, branch)
+    blocks = Tether::TerraformCode.blocks(sources)
+    matcher = CodeMatcher.new(repository: @repository.name, environment: environment,
+                              inventory: @project_context.store.inventory,
+                              state_rows: @project_context.store.state_rows)
+    matches = matcher.match(blocks)
+    head = head_commit(path, branch)
+    commit.call { save(environment, branch, head, sources, matches) }
+    Result.new(environment: environment, branch: branch, blocks: blocks.size, levels: matches.map(&:level).tally)
+  end
 
   def files(path, branch)
     dir = @repository.terraform_dir.to_s.delete_prefix("./").delete_suffix("/")
