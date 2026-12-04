@@ -6,16 +6,17 @@ class StateSyncJob < TrackedJob
   limits_concurrency key: ->(repository, **) { "state-#{repository.id}" }, duration: COLLECTION_LIMIT
 
   def perform(repository, map_code: true)
-    track do |run|
+    collected = true
+    completed = track do |run|
       project_context = ProjectContext.new(repository.project)
       sessions = {}
       repository.state_sources.includes(:aws_account).find_each do |source|
         next if source.upload?
 
-        read(source, project_context, run, sessions)
+        collected = read(source, project_context, run, sessions) && collected
       end
     end
-    CodeHistoryJob.perform_later(repository) if map_code
+    CodeHistoryJob.perform_later(repository) if completed && collected && map_code
   end
 
   private
@@ -35,9 +36,11 @@ class StateSyncJob < TrackedJob
       loaded
     end
     run.say("#{source.environment}: #{count} resources in the state")
+    true
   rescue Aws::Errors::ServiceError, Tether::Error, JSON::ParserError => e
     persist_state(source) { source.update!(error: failure(source, e), read_at: Time.current) }
     run.say("#{source.environment}: #{source.error}")
+    false
   end
 
   def persist_state(source)
