@@ -3,7 +3,7 @@
 # Counts for the overview and the application header: what each
 # application tracks, what needs attention, and the services in use.
 class ProjectSummary
-  App = Struct.new(:name, :repository, :tracked, :drifted, :signals, :cost, :capabilities, keyword_init: true)
+  App = Struct.new(:name, :repository, :tracked, :drifted, :signals, :health, :cost, :capabilities, keyword_init: true)
 
   def initialize(project_context, environment:)
     @project_context = project_context
@@ -30,11 +30,12 @@ class ProjectSummary
 
   def application(name)
     repository = @project_context.repository_for(name)
+    resources = @project_context.items_in(name)
+    arns = resources.to_set(&:arn)
     App.new(name: name, repository: repository,
-            tracked: @project_context.items_in(name).count { |item| %i[terraform code].include?(item.source) },
-            drifted: drift.fetch(repository&.name || name, 0), signals: signals_for(name),
-            cost: cost_report.any? ? cost_report.by_category.fetch(name, 0) : nil,
-            capabilities: @project.capabilities.select { |c| c.categories.include?(name) }.map(&:name))
+            tracked: resources.count { |item| %i[terraform code].include?(item.source) },
+            drifted: drift.fetch(repository&.name || name, 0), signals: hints_for(arns),
+            health: health_for(resources), cost: application_cost(name), capabilities: capabilities_for(name))
   end
 
   def drifted
@@ -78,8 +79,63 @@ class ProjectSummary
     end
   end
 
-  def signals_for(name)
-    arns = @project_context.items_in(name).to_set(&:arn)
-    signals.select { |signal| arns.include?(signal.arn) }
+  def application_cost(name)
+    cost_report.by_category.fetch(name, 0) if cost_report.any?
+  end
+
+  def capabilities_for(name)
+    @project.capabilities.select { |c| c.categories.include?(name) }.map(&:name)
+  end
+
+  def hints_for(arns)
+    signals.select { |signal| signal.kind != "unavailable" && arns.include?(signal.arn) }
+  end
+
+  def health_for(resources)
+    by_arn = resources.to_h { |item| [item.arn, locations_for(item)] }
+    locations = by_arn.values.flatten(1).to_set
+    accounts = locations.to_set(&:first)
+    return :unavailable unless accounts.subset?(sampled_accounts)
+
+    unavailable_signals.any? { |signal| covers?(signal, by_arn, locations) } ? :unavailable : :healthy
+  end
+
+  def sampled_accounts
+    @sampled_accounts ||= @project.sync_runs.where(kind: "health", status: "succeeded").distinct.pluck(:subject).to_set
+  end
+
+  def unavailable_signals
+    @unavailable_signals ||= signals.select { |signal| signal.kind == "unavailable" }
+  end
+
+  def covers?(signal, by_arn, locations)
+    direct = by_arn[signal.arn]
+    return true if direct && (direct.empty? || direct.any? { |account, _| account == signal.account })
+
+    locations.any? do |account, region|
+      signal.account == account &&
+        ["health:#{account}:discovery", "health:#{account}:alarms:#{region}"].include?(signal.arn)
+    end
+  end
+
+  def locations_for(item)
+    inventory = inventory_locations[item.arn]
+    return inventory if inventory
+
+    region, account_id = item.arn.to_s.split(":", 6).values_at(3, 4)
+    region = item.region.presence || region.presence
+    account = accounts_by_id[account_id]
+    return [[account, region]] if account
+
+    item.state.filter_map { |row| [row["account"], region] if row["account"].present? }
+  end
+
+  def inventory_locations
+    @inventory_locations ||= InventoryItem.where(project: @project).pluck(:arn, :account, :region)
+                                          .group_by(&:first).transform_values { |rows| rows.map { |row| row.drop(1) } }
+  end
+
+  def accounts_by_id
+    @accounts_by_id ||= @project.aws_accounts.pluck(:account_id, :slug).to_h
   end
 end

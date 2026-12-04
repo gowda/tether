@@ -42,8 +42,8 @@
         <div class="row-between">
           <h2><%= link_to app.name, application_path(app.name) %></h2>
           <% if app.drifted.positive? %><span class="badge bad"><%= app.drifted %> drifted</span>
+          <% elsif app.health == :unavailable %><span class="badge">Health unavailable</span>
           <% elsif app.signals.any? %><span class="badge bad"><%= pluralize(app.signals.size, "hint") %></span>
-          <% elsif unavailable_health.any? %><span class="badge">Health unavailable</span>
           <% else %><span class="badge ok">healthy</span><% end %>
         </div>
         <% if app.repository&.github_url %><%= link_to app.repository.github_url.delete_prefix("https://"), app.repository.github_url, class: "small" %><% end %>
