@@ -38,4 +38,16 @@ RSpec.describe Tether::Collectors::EcsTasks do
     expect(lists.map { |r| r[:params] }).to eq([{ cluster: cluster, desired_status: "RUNNING" },
                                                 { cluster: cluster, desired_status: "RUNNING", next_token: "more" }])
   end
+
+  it "marks only complete clusters, including one whose listed task stopped" do
+    collector = described_class.new(clients: ->(_) { client })
+    complete = []
+    client.stub_responses(:list_tasks, task_arns: [task_arn])
+    client.stub_responses(:describe_tasks, [
+                            { failures: [{ arn: task_arn, reason: "ACCESS_DENIED" }] },
+                            { failures: [{ arn: task_arn, reason: "MISSING" }] }
+                          ])
+    2.times { expect(collector.collect([cluster]) { |arn| complete << arn }).to eq([]) }
+    expect(complete).to eq([cluster])
+  end
 end

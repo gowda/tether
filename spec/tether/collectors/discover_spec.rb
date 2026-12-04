@@ -50,7 +50,7 @@ RSpec.describe Tether::Collectors::Discover do
                             { arn: arn, service: "ecs", resource_type: "ecs:cluster", region: "us-east-1" }
                           ])
     tasks = instance_double(Tether::Collectors::EcsTasks)
-    expect(tasks).to receive(:collect).with([arn]).and_return([])
+    expect(tasks).to receive(:collect).with([arn]).and_yield(arn).and_return([])
 
     result = described_class.new(client: client, sts: sts, account_id: "111111111111", ecs_tasks: tasks).collect
     expect(result.resources.fetch(0)).to include("details" => { "tasks_listed" => true })

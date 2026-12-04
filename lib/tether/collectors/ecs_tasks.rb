@@ -11,17 +11,29 @@ module Tether
         @clients = clients
       end
 
-      def collect(cluster_arns)
+      def collect(cluster_arns, &on_complete)
         cluster_arns.flat_map do |cluster|
           region = cluster.split(":")[3]
           client = @clients.call(region)
-          task_arns(client, cluster).each_slice(100).flat_map do |arns|
-            client.describe_tasks(cluster: cluster, tasks: arns, include: ["TAGS"]).tasks.map { |t| row(t, region) }
-          end
+          batches = describe_batches(client, cluster)
+          on_complete&.call(cluster) if batches.all? { |arns, response| complete?(arns, response) }
+          batches.flat_map { |_, response| Array(response.tasks).map { |task| row(task, region) } }
         end
       end
 
       private
+
+      def describe_batches(client, cluster)
+        task_arns(client, cluster).each_slice(100).map do |arns|
+          [arns, client.describe_tasks(cluster: cluster, tasks: arns, include: ["TAGS"])]
+        end
+      end
+
+      def complete?(arns, response)
+        stopped, failed = Array(response.failures).partition { |failure| failure.reason == "MISSING" }
+        accounted_for = Array(response.tasks).map(&:task_arn) + stopped.map(&:arn)
+        failed.empty? && (arns - accounted_for).empty?
+      end
 
       def task_arns(client, cluster)
         arns = []
