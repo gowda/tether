@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-# Collects and replaces the health hints for an account.
 class HealthCollection
   def run(account, session, run, commit:)
     signals = AccountHealth.new(account, session).signals

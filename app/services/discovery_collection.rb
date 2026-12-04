@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-# Collects and stores discovery for one AWS account.
 class DiscoveryCollection
   def run(account, session, run, commit:)
     discovery = discover(account, session, run)

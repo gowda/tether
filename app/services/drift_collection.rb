@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-# Collects drift findings for one repository environment.
 class DriftCollection
   def run(repository, environment, run, commit:)
     account = account_for(repository, environment)
