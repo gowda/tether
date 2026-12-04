@@ -25,6 +25,8 @@ module Tether
       version = data["version"]
       raise Error, "unsupported state version: #{version.inspect}" unless version == 4
 
+      raise Error, "state has no resources field" unless data.key?("resources")
+
       @resources = array_field(data, "resources")
     end
 

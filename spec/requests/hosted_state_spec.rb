@@ -34,7 +34,7 @@ RSpec.describe "Hosted state identities" do
     expect_safe_topology
   end
 
-  it "keeps the previous upload and index when a replacement is not a state object" do
+  it "keeps the previous upload and index when a replacement has only a version" do
     project.aws_accounts.create!(name: "Dev", account_id: "111111111111")
     sign_in_to(tenant[0], tenant[1])
     headers = { "Accept" => Mime[:turbo_stream].to_s }
@@ -44,13 +44,22 @@ RSpec.describe "Hosted state identities" do
     source = repository.state_sources.sole
     state_ids = StateResource.where(project: project).pluck(:id)
 
-    invalid = Rack::Test::UploadedFile.new(StringIO.new("[]"), "application/json", original_filename: "bad.tfstate")
+    invalid = Rack::Test::UploadedFile.new(
+      StringIO.new('{"version":4}'), "application/json", original_filename: "bad.tfstate"
+    )
     post path, params: { state_source: { file: invalid, environment: "develop" } }, headers: headers
 
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include("must be a valid Terraform state file")
     expect(source.reload.read_at).to be_present
     expect(StateResource.where(project: project).pluck(:id)).to match_array(state_ids)
+
+    empty = Rack::Test::UploadedFile.new(
+      StringIO.new('{"version":4,"resources":[]}'), "application/json", original_filename: "empty.tfstate"
+    )
+    post path, params: { state_source: { file: empty, environment: "develop" } }, headers: headers
+    expect(response).to have_http_status(:ok)
+    expect(StateResource.where(project: project)).to be_empty
   end
 
   it "scrubs previously indexed URLs and recovers the ECR edge from its ARN" do
