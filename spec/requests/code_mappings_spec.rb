@@ -3,6 +3,9 @@
 require "rails_helper"
 
 RSpec.describe "Code mappings" do
+  include ActiveSupport::Testing::TimeHelpers
+
+  around { |example| freeze_time { example.run } }
   let!(:tenant) { create_tenant }
   let(:project) { tenant[2] }
   let!(:account) { load_shop(project) }
