@@ -135,15 +135,20 @@ RSpec.describe "Application flows" do
                                       arn: production, attributes: { "name" => "production-service" })
                         ])
 
+    project_id = project.id
+    HealthSignal.create!(project_id: project_id, account: account.slug, arn: production,
+                         kind: "alarm", severity: "warning", message: "Production-only health hint")
+
     get application_path("checkout", env: "develop")
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("discovery-only-service")
-    expect(response.body).not_to include("production-service")
+    expect(response.body).not_to include("production-service", "Production-only health hint")
+    expect(response.parsed_body.at_css(".stat b").text).to eq("1")
     expect(response.parsed_body.at_css("#discovered-resources").parent.text).to include("discovery-only-service")
 
     get application_path("checkout", env: "production")
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("production-service", "discovery-only-service")
+    expect(response.body).to include("production-service", "discovery-only-service", "Production-only health hint")
   end
 
   it "shows a state worker behind its discovered balancer even if the balancer is in another environment" do

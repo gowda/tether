@@ -29,10 +29,9 @@ class ProjectSummary
     names.uniq.map { |name| application(name) }
   end
 
-  def application(name)
+  def application(name, resources: @project_context.items_in(name))
     repositories = @project_context.repositories_for(name)
     repository_names = repositories.map(&:name).presence || [name]
-    resources = @project_context.items_in(name)
     arns = resources.to_set(&:arn)
     App.new(name: name, repositories: repositories,
             tracked: resources.count { |item| %i[terraform code].include?(item.source) },

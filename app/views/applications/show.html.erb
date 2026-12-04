@@ -4,7 +4,7 @@
   <div class="stack-tight">
     <h1><%= @name %></h1>
     <%= render "applications/repositories", branches: true %>
-    <% if @summary.cost %><p class="small muted">Cost: <%= money(@summary.cost, "USD") %> / mo</p><% end %>
+    <% if @summary.cost %><p class="small muted">Cost across all environments: <%= money(@summary.cost, "USD") %> / mo</p><% end %>
   </div>
 </div>
 <div class="row" style="gap: 32px">

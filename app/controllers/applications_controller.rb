@@ -23,7 +23,8 @@ class ApplicationsController < ApplicationController
     @topologies = repositories.transform_values { |name| project_context.topology(name, current_environment) }
                               .reject { |_, topology| topology.nodes.empty? }
     load_discovery_flow
-    @summary = ProjectSummary.new(project_context, environment: current_environment).application(@name)
+    summary = ProjectSummary.new(project_context, environment: current_environment)
+    @summary = summary.application(@name, resources: @items)
   end
 
   def load_discovery_flow
