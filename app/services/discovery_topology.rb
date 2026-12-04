@@ -56,12 +56,24 @@ class DiscoveryTopology
   end
 
   def recorded_links(memberships, services, selected)
-    if selected
-      memberships.each_value { |members| members.each { |member| service(member) } }
-      return memberships
-    end
+    candidates = selected ? inventory_services : services
+    links = memberships.to_h { |group, recorded| [group, recorded | candidate_members(group, candidates)] }
+    return links_for_selected_services(links, services) unless selected
 
-    memberships.transform_values { |members| members & services }.reject { |_, members| members.empty? }
+    links.each_value { |members| members.each { |member| service(member) } }
+    links
+  end
+
+  def inventory_services
+    @inventory.keys.select { |arn| type(arn) == "aws_ecs_service" }
+  end
+
+  def links_for_selected_services(links, services)
+    links.transform_values { |members| members & services }.reject { |_, members| members.empty? }
+  end
+
+  def candidate_members(group, candidates)
+    candidates.select { |arn| Array(facts(arn)["target_groups"]).include?(group) }
   end
 
   def target_services(groups, services, observed)

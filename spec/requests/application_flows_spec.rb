@@ -34,6 +34,25 @@ RSpec.describe "Application flows" do
     expect(tracked.at_css("b").text).to eq("0")
   end
 
+  it "uses service-side target group membership when a balancer read is incomplete" do
+    account = project.aws_accounts.create!(name: "Fixture", account_id: "111111111111")
+    elb = "arn:aws:elasticloadbalancing:us-east-1:111111111111"
+    balancer = "#{elb}:loadbalancer/app/fixture/a"
+    group = "#{elb}:targetgroup/fixture/b"
+    service = "arn:aws:ecs:us-east-1:111111111111:service/main/partial-service"
+    project.set_setting(ProjectContext::CATEGORIES_KEY, "categories:\n  Fixture:\n    - arn: #{service}")
+    rows = [
+      { arn: balancer, service: "elasticloadbalancing", resource_type: "elasticloadbalancing:loadbalancer",
+        details: { "target_group_services" => { group => [] } } },
+      { arn: service, service: "ecs", resource_type: "ecs:service", details: { "target_groups" => [group] } }
+    ]
+    IndexStore.new(project).replace_inventory(account.slug, rows)
+
+    get application_path("Fixture")
+    expect(response.body).to include("partial-service")
+    expect(response.body).not_to include("Services without a load balancer")
+  end
+
   it "follows the balancer's target groups and services when only the balancer is categorized" do
     account = project.aws_accounts.create!(name: "Dev", account_id: "111111111111")
     project.set_setting(ProjectContext::CATEGORIES_KEY, "categories:\n  Checkout:\n    - tags: { application: shop }")
