@@ -42,7 +42,7 @@ module Tether
         end
 
         code = strip_comment(line)
-        @heredoc = code[/<<-?(\w+)\s*\z/, 1]
+        @heredoc = code[/<<-?([\w-]+)\s*\z/, 1]
         open_line(code, number)
         @depth += Syntax.balance(code)
         close_argument if @argument && @depth <= 1

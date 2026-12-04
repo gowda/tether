@@ -98,9 +98,9 @@ RSpec.describe Tether::Collectors::History do
       */
       resource "aws_sqs_queue" "fixture" {
         name = "/* literal }"
-        policy = <<-POLICY
+        policy = <<END-TEXT
         }
-        POLICY
+          END-TEXT
         /* } */ message_retention_seconds = 345600
       }
     TF
