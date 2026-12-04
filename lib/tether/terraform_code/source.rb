@@ -30,6 +30,7 @@ module Tether
         @block = nil
         @argument = nil
         @heredoc = nil
+        @block_comment = false
         @depth = 0
         lines.each_with_index { |line, index| read_line(line, index + 1) }
       end
@@ -91,14 +92,33 @@ module Tether
       end
 
       def strip_comment(line)
-        cut = nil
-        Syntax.each_char(line) do |char, index|
-          if char == "#" || (char == "/" && line[index + 1] == "/")
-            cut = index
-            break
+        code = []
+        cursor = 0
+        while cursor < line.length
+          if @block_comment
+            ending = line.index("*/", cursor)
+            break unless ending
+
+            @block_comment = false
+            cursor = ending + 2
+          else
+            start = comment_start(line, cursor)
+            code << line[cursor...start]
+            break unless start && line[start, 2] == "/*"
+
+            code << " "
+            @block_comment = true
+            cursor = start + 2
           end
         end
-        (cut ? line[0...cut] : line).chomp
+        code.join.chomp
+      end
+
+      def comment_start(line, cursor)
+        Syntax.each_char(line, cursor) do |char, index|
+          return index if char == "#" || line[index, 2] == "//" || line[index, 2] == "/*"
+        end
+        nil
       end
     end
   end

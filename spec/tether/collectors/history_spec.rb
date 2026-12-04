@@ -86,6 +86,33 @@ RSpec.describe Tether::Collectors::History do
     expect(location.code).to start_with(%(resource "aws_sqs_queue" "orders" {\n)).and end_with("}\n")
   end
 
+  it "uses parsed resource and module blocks despite comments, strings, and heredocs" do
+    commit("infra/aaa.tf", <<~TF, "Add parser fixtures", "2026-04-01")
+      /*
+      module "web" {
+        source = "./missing"
+      }
+      resource "aws_sqs_queue" "orders" {
+        name = "commented"
+      }
+      */
+      resource "aws_sqs_queue" "fixture" {
+        name = "/* literal }"
+        policy = <<-POLICY
+        }
+        POLICY
+        /* } */ message_retention_seconds = 345600
+      }
+    TF
+
+    history = described_class.new(store: store)
+    expect(history.locate(repository, "develop", "module.web.aws_security_group.this").path)
+      .to eq("infra/modules/web/main.tf")
+    expect(history.locate(repository, "develop", "aws_sqs_queue.orders").path).to eq("infra/main.tf")
+    fixture = history.locate(repository, "develop", "aws_sqs_queue.fixture")
+    expect(fixture.code).to include('name = "/* literal }"', "message_retention_seconds").and end_with("}\n")
+  end
+
   it "keeps each block's place and code on the branch, for links and the view" do
     described_class.new(store: store).collect(repository)
     block = store.owners("sg-0abc").first["block"]

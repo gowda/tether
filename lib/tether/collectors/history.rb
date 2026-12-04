@@ -74,42 +74,40 @@ module Tether
       end
 
       def module_dir(path, branch, dir, module_name)
-        tf_files(path, branch, dir).each do |file|
-          lines = git(path, "show", "#{branch}:#{file}").lines
-          start = lines.index { |l| l.match?(/^\s*module\s+"#{Regexp.escape(module_name)}"\s*\{/) }
-          next unless start
+        parsed_files(path, branch, dir).each do |file|
+          source = file.first
+          call = source.module_calls.find { |entry| entry.name == module_name }
+          next unless call
 
-          source = block_lines(lines, start).join[/^\s*source\s*=\s*"([^"]+)"/, 1]
-          return nil unless source&.start_with?("./", "../")
+          relative = call.arguments["source"].to_s[/\A"([^"]+)"\z/, 1]
+          return normalize(File.join(dir, relative)) if relative&.start_with?("./", "../")
 
-          return normalize(File.join(dir, source))
+          return nil
         end
         nil
       end
 
       def find_block(path, branch, dir, type, name)
-        pattern = /^\s*resource\s+"#{Regexp.escape(type.to_s)}"\s+"#{Regexp.escape(name.to_s)}"\s*\{/
-        tf_files(path, branch, dir).each do |file|
-          lines = git(path, "show", "#{branch}:#{file}").lines
-          start = lines.index { |l| l.match?(pattern) }
-          next unless start
+        parsed_files(path, branch, dir).each do |source, text|
+          resource = source.resources.find { |entry| entry.type == type && entry.name == name }
+          next unless resource
 
-          block = block_lines(lines, start)
-          return Location.new(path: file, first_line: start + 1, last_line: start + block.size, code: block.join)
+          return location(resource, text)
         end
         nil
       end
 
-      # The lines of the block that opens on lines[start], found by counting
-      # braces. Braces inside strings and heredocs can mislead it; that is
-      # rare in resource blocks.
-      def block_lines(lines, start)
-        depth = 0
-        lines[start..].each_with_index do |line, i|
-          depth += line.count("{") - line.count("}")
-          return lines[start..(start + i)] if depth <= 0
+      def location(resource, text)
+        lines = text.lines[(resource.first_line - 1)...resource.last_line]
+        Location.new(path: resource.path, first_line: resource.first_line, last_line: resource.last_line,
+                     code: lines.join)
+      end
+
+      def parsed_files(path, branch, dir)
+        tf_files(path, branch, dir).lazy.map do |file|
+          text = git(path, "show", "#{branch}:#{file}")
+          [TerraformCode::Source.new(file, text), text]
         end
-        lines[start..]
       end
 
       def tf_files(path, branch, dir)
