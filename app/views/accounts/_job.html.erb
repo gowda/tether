@@ -1,0 +1,24 @@
+<% job = t("account_jobs.#{kind}") %>
+<% url = kind == "access" ? check_account_path(account) : discover_account_path(account) %>
+<% run = SyncRun.latest(account.project, kind, account.slug) %>
+<% busy = run&.running? %>
+<% shown = busy ? SyncRun.latest_finished(account.project, kind, account.slug) : run %>
+<div id="<%= dom_id(account, kind) %>" class="stack-tight">
+  <div class="row">
+    <% if busy %>
+      <button class="btn btn-dark" disabled><%= job[:busy] %> <span class="spinner" aria-hidden="true"></span></button>
+    <% else %>
+      <%= button_to job[:button], url, class: "btn btn-dark",
+                    data: { turbo_submits_with: "#{job[:busy]} <span class=\"spinner\" aria-hidden=\"true\"></span>" } %>
+    <% end %>
+  </div>
+  <div class="job-results stack-tight<%= ' is-busy' if busy %>" <%= "aria-busy=true" if busy %>>
+    <% if shown&.error %><div class="errors small"><%= shown.error %></div><% end %>
+    <% if kind == "access" %><%= render "accounts/probes", account: account, busy: busy %><% end %>
+    <% if kind == "discovery" %><%= render "accounts/discovery_summary", account: account %><% end %>
+    <% if kind == "discovery" && Rails.env.development? && shown&.log.present? %>
+      <details <%= "open" if shown.status == "failed" && !busy %>><summary class="small muted">Log</summary><div class="log mono"><%= shown.log %></div></details>
+    <% end %>
+  </div>
+  <%= render "accounts/account_job_status", job: job, run: run %>
+</div>

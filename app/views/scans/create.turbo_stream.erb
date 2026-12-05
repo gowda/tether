@@ -1,0 +1,9 @@
+<% SyncRun::SCAN_BUTTONS.each do |name| %>
+  <%= turbo_stream.replace(name, method: :morph, partial: "scans/button", locals: { name: name, project: current_project }) %>
+<% end %>
+<% current_project.aws_accounts.each do |account| %>
+  <%= turbo_stream.replace(dom_id(account, "discovery_row"), method: :morph, partial: "accounts/row_job", locals: { account: account, kind: "discovery" }) %>
+<% end %>
+<% @runs.each do |run| %>
+  <%= turbo_stream.replace(run.dom_id, method: :morph, partial: "sync_runs/sync_run", locals: { sync_run: run }) %>
+<% end %>

@@ -1,0 +1,5 @@
+<%# Up to a few links of a relation line, then how many more. -%>
+<% limit = local_assigns.fetch(:limit, 3)
+   shown = (limit ? links.first(limit) : links).map { |name, arn| link_to(name, resource_for_path(arn)) }
+   shown << "#{links.size - limit} more" if limit && links.size > limit -%>
+<%= safe_join(shown, ", ") -%>

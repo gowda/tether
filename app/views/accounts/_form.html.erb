@@ -1,0 +1,17 @@
+<% saved ||= false %>
+<%= form_with model: account, url: account.new_record? ? accounts_path : account_path(account), class: "panel",
+              id: account.persisted? ? dom_id(account, :form) : nil do |f| %>
+  <%= field_error(account, :base) %>
+  <div class="grid-2">
+    <div class="field"><%= f.label :name %><%= f.text_field :name, placeholder: "Production" %><%= field_error(account, :name) %></div>
+    <div class="field"><%= f.label :account_id, "Account ID" %><%= f.text_field :account_id, placeholder: "123456789012", inputmode: "numeric" %><%= field_error(account, :account_id) %></div>
+    <div class="field"><%= f.label :region %><%= f.text_field :region %><%= field_error(account, :region) %></div>
+  </div>
+  <% if account.persisted? %>
+    <div class="field"><%= f.label :role_arn, "Role ARN" %><%= f.text_field :role_arn, placeholder: account.suggested_role_arn %><%= field_error(account, :role_arn) %></div>
+    <div class="field"><%= f.label :resource_explorer_view_arn, "Resource Explorer view ARN (optional)" %><%= f.text_field :resource_explorer_view_arn %><%= field_error(account, :resource_explorer_view_arn) %><span class="hint">Empty uses the default view of the region.</span></div>
+  <% end %>
+  <div class="row"><%= f.submit account.new_record? ? "Add account" : "Save", class: "btn btn-dark" %>
+    <%= link_to account.persisted? && saved ? "Back to the account" : "Cancel", account.new_record? ? accounts_path : account_path(account), class: "btn" %>
+    <% if saved %><span class="small muted" role="status">Saved</span><% end %></div>
+<% end %>

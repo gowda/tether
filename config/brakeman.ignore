@@ -1,0 +1,28 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Redirect",
+      "warning_code": 18,
+      "fingerprint": "23e33e8a4cdd33b902a079571c5dd83636c629a52115d3a958311b7b10efef4d",
+      "check_name": "Redirect",
+      "message": "Possible unprotected redirect",
+      "file": "app/controllers/apex_controller.rb",
+      "line": 35,
+      "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
+      "code": "redirect_to(Workspace.find_by(:slug => params[:slug].to_s.strip.downcase).url, :allow_other_host => true)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "ApexController",
+        "method": "find"
+      },
+      "user_input": "Workspace.find_by(:slug => params[:slug].to_s.strip.downcase).url",
+      "confidence": "Weak",
+      "cwe_id": [
+        601
+      ],
+      "note": "Redirects to a workspace subdomain built from a Workspace record, never to a host taken from the request."
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}

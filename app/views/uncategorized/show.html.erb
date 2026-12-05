@@ -1,0 +1,64 @@
+<% content_for :title, "Uncategorized" %>
+<h1>Uncategorized</h1>
+<p class="small muted"><%= number_with_delimiter(project_context.uncategorized.size) %> resources that no repository tracks and no category claims. A resource that belongs to another is listed under it.</p>
+
+<% if @view.suggestions.any? %>
+  <section class="panel">
+    <div><h2>Suggested applications</h2>
+      <p class="small muted">Groups Tether sees in AWS. Accept one as it is, rename it, or give it the name of an existing application to merge them.</p></div>
+    <datalist id="application-names"><% (project_context.category_names + project_context.repository_names).uniq.each do |name| %><option value="<%= name %>"><% end %></datalist>
+    <div class="action-list">
+      <% @view.suggestions.first(20).each do |s| %>
+        <details class="action-item">
+          <summary class="action-row">
+            <div class="action-text"><b><%= s.reason %></b>
+              <% services, more_services = ApplicationSuggestions.services(s.items) %><span><%= render "uncategorized/suggestion_size", project_context: project_context, suggestion: s %> · <%= services.join(", ") %><%= " and #{more_services} more services" if more_services.positive? %></span></div>
+            <%= form_with url: accept_categories_path, class: "row" do |f| %>
+              <%= f.hidden_field :suggestion, value: s.id %>
+              <%= f.text_field :category, value: s.name, required: true, list: "application-names", class: "small", "aria-label": "Application name" %>
+              <%= f.submit "Accept", class: "btn" %>
+            <% end %>
+          </summary>
+          <div class="action-detail">
+            <% ApplicationSuggestions.important_groups(s.items).each do |service, items, more| %>
+              <h3><%= Tether::Describer.service_name(service) %> <span class="muted">· <%= number_with_delimiter(items.size + more) %></span></h3>
+              <table class="list"><tbody>
+                <% items.each do |item| %><%= render "shared/item_row", item: item %><% end %>
+                <% if more.positive? %><tr><td class="small"><%= link_to "and #{pluralize(number_with_delimiter(more), 'more resource')}", suggestion_path(s.id, anchor: "service-#{service.to_s.parameterize}") %></td></tr><% end %>
+              </tbody></table>
+            <% end %>
+          </div>
+        </details>
+      <% end %>
+    </div>
+    <div class="action-row">
+      <div class="action-text"><b>Accept all <%= pluralize(@view.suggestions.size, "suggestion") %></b>
+        <span>Each becomes an application under its suggested name. Nothing changes in AWS.</span></div>
+      <%= button_to "Accept all", accept_categories_path, params: { all: true }, class: "btn btn-dark" %>
+    </div>
+  </section>
+<% end %>
+
+<%= form_with url: uncategorized_path, method: :get, class: "row" do %>
+  <div class="field"><label for="service">Service</label><%= select_tag :service, options_for_select([["All", ""]] + @view.services.map { |s| [Tether::Describer.service_name(s), s] }.sort, @view.service), onchange: "this.form.requestSubmit()" %></div>
+  <div class="field"><label for="group_by">Group by tag</label><%= select_tag :group_by, options_for_select(@view.tag_keys, @view.group_by), onchange: "this.form.requestSubmit()" %></div>
+<% end %>
+
+<form id="selection" action="<%= new_terraform_path %>" method="get" class="row">
+  <button class="btn btn-dark" type="submit">Generate Terraform for selected</button>
+  <span class="small muted">or add them to a category:</span>
+  <input type="text" name="category" list="category-names" placeholder="category" aria-label="Category">
+  <datalist id="category-names"><% (project_context.category_names + project_context.repository_names).uniq.each do |name| %><option value="<%= name %>"><% end %></datalist>
+  <button class="btn" type="submit" formaction="<%= accept_categories_path %>" formmethod="post">Assign to category</button>
+  <input type="hidden" name="authenticity_token" value="<%= form_authenticity_token %>">
+</form>
+
+<% @view.groups.each do |value, list| %>
+  <details <%= "open" if value %>>
+    <summary><b><%= value ? "#{@view.group_by} = #{value}" : "no #{@view.group_by} tag" %></b> <span class="muted">· <%= list.size %></span></summary>
+    <table class="list">
+      <tbody><% list.first(200).each do |item| %><%= render "shared/item_row", item: item, select: true %><% end %></tbody>
+    </table>
+    <% if list.size > 200 %><p class="small muted">+ <%= list.size - 200 %> more. Filter by service to see them.</p><% end %>
+  </details>
+<% end %>

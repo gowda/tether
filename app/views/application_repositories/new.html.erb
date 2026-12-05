@@ -1,0 +1,70 @@
+<%= turbo_frame_tag "connect_repository" do %>
+  <% if !GithubApp.configured? %>
+    <p class="small muted">Connecting GitHub is not available on this Tether yet.</p>
+  <% elsif @installation.nil? %>
+    <div class="action-row">
+      <div class="action-text"><b>Install the Tether GitHub App</b>
+        <span>Choose the GitHub account and the repositories Tether may read. GitHub brings you back here to pick one.</span></div>
+      <%= link_to "Install", GithubApp.install_url(current_project, return_to: application_path(@name, connect: 1)),
+                  class: "btn btn-dark", data: { turbo: false } %>
+    </div>
+  <% else %>
+    <div class="stack-tight">
+      <p class="small">Link a repository to <b><%= @name %></b> so each of its resources shows the code that defines it and that code's history.</p>
+      <p class="small muted">After changing access on GitHub,
+        <%= link_to "reauthorize Tether", GithubApp.reauthorize_url(current_project, @installation,
+              return_to: application_path(@name, connect: 1)), data: { turbo: false } %>.</p>
+      <p class="small muted">Don't see the repository you want? Check that Tether can read it: <%= render "shared/new_tab_link", label: "Manage on GitHub", url: GithubApp.manage_url(@installation) %></p>
+    </div>
+    <% if @github_error %><p class="errors"><%= @github_error %></p><% end %>
+    <%= form_with url: application_repository_path(@name.parameterize), class: "stack",
+                  data: { action: "turbo:submit-end->dialog#submitted" } do %>
+      <div class="connect-fields">
+        <div class="field"><label for="connect_application">Application</label>
+          <input id="connect_application" value="<%= @name %>" disabled></div>
+        <span class="connect-arrow" aria-hidden="true">→</span>
+        <div class="field"><span class="field-label" id="connect_repository_label">Repository</span>
+          <div class="select-menu" data-controller="select-menu" data-action="keydown->select-menu#navigate">
+            <input type="hidden" name="repository" value="<%= @chosen %>" data-select-menu-target="input">
+            <button type="button" id="connect_repository_name" class="select-menu-button" aria-haspopup="listbox" aria-expanded="false"
+                    aria-labelledby="connect_repository_label connect_repository_name" autofocus
+                    data-select-menu-target="button" data-action="select-menu#toggle">
+              <span data-select-menu-target="label"><%= @chosen.presence || "Select a repository" %></span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="select-menu-panel" hidden data-select-menu-target="panel">
+              <div class="select-menu-head">Select a repository</div>
+              <div class="select-menu-filter">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                <input type="text" placeholder="Filter repositories" autocomplete="off" aria-label="Filter repositories"
+                       role="combobox" aria-controls="connect_repository_list" aria-expanded="true"
+                       data-select-menu-target="filter" data-action="input->select-menu#filter">
+              </div>
+              <ul class="select-menu-list" id="connect_repository_list" role="listbox" aria-labelledby="connect_repository_label">
+                <% @choices.each do |repo| %>
+                  <li id="repo_option_<%= repo.id %>" role="option" class="select-menu-item" aria-selected="<%= repo.full_name.casecmp?(@chosen.to_s) %>"
+                      data-value="<%= repo.full_name %>" data-select-menu-target="option"
+                      data-action="click->select-menu#choose mousemove->select-menu#hover">
+                    <svg class="select-menu-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+                    <span class="select-menu-text"><b><%= repo.full_name %></b>
+                      <span><%= repo.private ? "Private" : "Public" %> · default branch <%= repo.default_branch %></span></span>
+                  </li>
+                <% end %>
+              </ul>
+              <p class="select-menu-empty" hidden data-select-menu-target="empty">No repositories match.</p>
+            </div>
+          </div>
+          <% if @chosen && @chosen.empty? %>
+            <span class="field-error" role="alert">Choose a repository from the list.</span>
+          <% elsif @chosen %>
+            <span class="field-error" role="alert">Tether can't read <%= @chosen %>. Choose one from the list, or give Tether access to it with Manage on GitHub.</span>
+          <% end %>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-action="dialog#close">Cancel</button>
+        <%= submit_tag "Save", class: "btn btn-dark", data: { turbo_submits_with: "Saving" } %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

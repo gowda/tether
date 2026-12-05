@@ -1,0 +1,39 @@
+# Copy to tether.yml and fill in your accounts and checkouts.
+database: tether.db
+
+accounts:
+  develop:
+    id: "111111111111"
+    profile: example-develop
+    region: us-east-1
+    state_bucket: example-develop-terraform-state
+    # Optional. Without it, Resource Explorer uses the default view.
+    # resource_explorer_view: arn:aws:resource-explorer-2:us-east-1:111111111111:view/all/00000000-0000-0000-0000-000000000000
+    environment: develop
+  production:
+    id: "222222222222"
+    profile: example-production
+    region: us-east-1
+    state_bucket: example-production-terraform-state
+    environment: production
+
+# Each repository whose state files live in the buckets above. The state file
+# shop.tfstate belongs to the repository shop, and uat/shop.tfstate to its uat
+# environment. branches maps each environment to the branch that deploys it.
+repositories:
+  shop:
+    path: ~/code/shop
+    terraform_dir: infra
+    # Optional. Links each commit in the view to GitHub.
+    github: example/shop
+    branches:
+      develop: develop
+      uat: uat
+      production: main
+
+# Optional. Manual categories, changed through pull requests.
+categories: categories.yml
+
+# State files whose name is not the name of their repository.
+state_keys:
+  iam/ci.tfstate: iam-configuration

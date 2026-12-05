@@ -1,0 +1,58 @@
+<% accounts = current_project.aws_accounts.order(:name) %>
+<% ambiguous = repository.code_mappings.ambiguous.count %>
+<div id="<%= dom_id(repository, :state) %>" class="stack">
+  <% if ambiguous.positive? %>
+    <div class="notice"><%= pluralize(ambiguous, "block") %> in <%= repository.name %> could describe more than one resource. A state file confirms which.</div>
+  <% end %>
+
+  <% sources = repository.state_sources.includes(:aws_account).order(:environment) %>
+  <% if sources.any? %>
+    <section class="panel">
+      <h2>Read by Tether</h2>
+      <table class="list">
+        <thead><tr><th>Environment</th><th>From</th><th>Last read</th><th></th></tr></thead>
+        <tbody>
+          <% sources.each do |state| %>
+            <tr>
+              <td><%= state.environment %></td>
+              <td class="small"><%= state.upload? ? "Uploaded file" : tag.span(state.place, class: "mono") %>
+                <% if accounts.size > 1 %><div class="tiny muted"><%= state.aws_account.label %></div><% end %></td>
+              <td class="small">
+                <% if state.error %><span class="field-error"><%= state.error %></span>
+                <% elsif state.read_at %><%= pluralize(state.resources_count.to_i, "resource") %> · <%= time_ago_in_words(state.read_at) %> ago
+                <% else %><span class="muted">Reading</span><% end %></td>
+              <td class="num"><%= button_to "Remove", repository_state_source_path(repository, state), method: :delete, class: "btn" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <%= render "sync_runs/slot", kind: "state", subject: repository.name %>
+    </section>
+  <% end %>
+
+  <%= form_with model: source, scope: :state_source, url: repository_state_sources_path(repository), multipart: true,
+                id: "state_source_form_#{sources.maximum(:updated_at).to_i}", class: "panel" do |f| %>
+    <h2>Add a state</h2>
+    <div class="field"><%= f.label :environment %>
+      <%= f.text_field :environment, list: "#{dom_id(repository)}_environments", placeholder: "production" %>
+      <datalist id="<%= dom_id(repository) %>_environments">
+        <% environments.each do |environment| %><option value="<%= environment %>"><% end %>
+      </datalist>
+      <%= field_error(source, :environment) %>
+      <span class="hint">Adding a state for an environment again replaces the earlier one.</span></div>
+    <% if accounts.size > 1 %>
+      <div class="field"><%= f.label :aws_account_id, "AWS account" %>
+        <%= f.select :aws_account_id, accounts.map { |a| [a.label, a.id] } %>
+        <span class="hint">The account whose resources this state describes. Tether reads S3 through its role.</span></div>
+    <% end %>
+    <div class="field"><%= f.label :file, "State file" %><%= f.file_field :file, accept: ".tfstate,application/json" %>
+      <%= field_error(source, :file) %>
+      <span class="hint">A copy of the .tfstate file, such as the output of terraform state pull.</span></div>
+    <p class="small muted">Or let Tether read it from S3 each time it scans:</p>
+    <div class="field"><%= f.label :bucket, "S3 bucket" %><%= f.text_field :bucket, placeholder: "acme-terraform-state" %>
+      <%= field_error(source, :bucket) %></div>
+    <div class="field"><%= f.label :object_key, "Path in the bucket" %><%= f.text_field :object_key, placeholder: "env/production/terraform.tfstate" %>
+      <%= field_error(source, :object_key) %></div>
+    <div class="row"><%= f.submit "Add state", class: "btn btn-dark" %></div>
+  <% end %>
+</div>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= [content_for(:title), "Tether"].compact.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+    <%= render "layouts/brand_icon_tags" %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_include_tag "application", "data-turbo-track": "reload", type: "module" %>
+    <%= turbo_stream_from current_project, "sync_runs" if current_project %>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <%= link_to render("layouts/brand_lockup"), root_path, class: "brand" %>
+        <span class="small muted"><%= current_workspace.name %></span>
+        <%= form_with url: search_path, method: :get, class: "search", role: "search" do %>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5c5c58" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <input type="search" name="q" value="<%= params[:q] %>" aria-label="Search" placeholder="Search by name, ARN, or tag">
+        <% end %>
+        <% if current_project && environments.many? %>
+          <%= form_with url: (content_for(:environment_switch_path) || request.path), method: :get, class: "row",
+                        id: "environment-selector" do %>
+            <% URI.decode_www_form(request.query_parameters.except("env").to_query).each do |name, value| %>
+              <%= hidden_field_tag name, value, id: nil %>
+            <% end %>
+            <%= select_tag :env, options_for_select(environments, current_environment), aria: { label: "Environment" } %>
+            <%= submit_tag "Switch", class: "btn", name: nil %>
+          <% end %>
+        <% end %>
+        <span class="small"><%= current_user.email %></span>
+        <%= button_to "Sign out", session_path, method: :delete, class: "btn" %>
+      </header>
+      <div class="body">
+        <nav class="sidenav" aria-label="Main">
+          <%= render "layouts/sidenav" %>
+        </nav>
+        <main class="content">
+          <% flash.each do |kind, message| %>
+            <div class="notice <%= 'alert' if kind == 'alert' %>" role="status"><%= message %></div>
+          <% end %>
+          <%= yield %>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

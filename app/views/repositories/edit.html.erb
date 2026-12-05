@@ -1,0 +1,4 @@
+<% content_for :environment_switch_path, edit_repository_path(@repository) %>
+<% content_for :title, @repository.name %>
+<h1>Edit <%= @repository.name %></h1>
+<%= render "form", repository: @repository %>

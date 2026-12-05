@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tether</title>
+<style>
+  :root { --bg: #fafaf9; --panel: #fff; --ink: #1c1917; --muted: #78716c; --line: #e7e5e4; --accent: #2563eb; --chip: #f5f5f4; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161514; --panel: #1f1d1b; --ink: #f5f5f4; --muted: #a8a29e; --line: #34302c; --accent: #60a5fa; --chip: #2a2724; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  body > header { padding: 20px 24px 8px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 24px 0 8px; }
+  .muted { color: var(--muted); }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; padding: 8px 24px 0; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); }
+  nav button { border: 0; background: none; color: var(--muted); padding: 8px 12px; font: inherit; cursor: pointer; border-bottom: 2px solid transparent; }
+  nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  nav .count { font-size: 12px; margin-left: 4px; color: var(--muted); }
+  main { padding: 0 24px 48px; }
+  section[hidden] { display: none; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 500; }
+  tr:last-child td { border-bottom: 0; }
+  code { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  code.address, code.arn { display: block; overflow-wrap: anywhere; }
+  td.tags { max-width: 280px; }
+  a { color: var(--accent); text-decoration: none; }
+  .commit { display: block; font: 12px ui-monospace, Menlo, monospace; white-space: nowrap; }
+  .subject { display: block; font-size: 12px; color: var(--muted); max-width: 32ch; }
+  .tag { display: inline-block; background: var(--chip); border-radius: 4px; padding: 0 6px; margin: 0 4px 4px 0; font-size: 12px; }
+  details summary { cursor: pointer; }
+  details ol { margin: 8px 0 0; padding-left: 18px; font-size: 12px; }
+  .badge { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 16px 0 8px; }
+  .toolbar button, .toolbar input { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+  .toolbar button { cursor: pointer; }
+  textarea { width: 100%; min-height: 180px; font: 12px/1.4 ui-monospace, Menlo, monospace; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+  .note { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+  .suggest { margin: 12px 0; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .suggest table { margin: 12px 0; }
+  table.compact td, table.compact th { padding: 4px 10px; }
+  h2.env { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  h3 { font-size: 15px; margin: 24px 0 2px; }
+  .kind { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .edge { font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .03em; }
+  .badge.ext { border-color: var(--accent); color: var(--accent); white-space: nowrap; }
+  .grant { color: var(--muted); }
+  .stages { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 2.2fr); gap: 20px; align-items: start; }
+  .stage-cards { display: grid; gap: 12px; align-items: start; }
+  .stage:last-child .stage-cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .stage-cards > .card.top { margin: 0; }
+  .stage { position: relative; }
+  .stage + .stage::before { content: "\2192"; position: absolute; left: -16px; top: 22px; color: var(--muted); font-size: 16px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; cursor: pointer; transition: border-color .15s; }
+  .card .card { background: var(--bg); margin: 8px 0 0; }
+  .card .card .card { background: var(--panel); }
+  .card:hover { border-color: var(--accent); }
+  .card.top { margin: 0 0 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .card.ext { border-style: dashed; }
+  .card.flash { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .card > .edge { margin-bottom: 4px; }
+  .card header { display: flex; align-items: flex-start; gap: 8px; }
+  .card header .icon { flex: none; width: 24px; height: 24px; }
+  .card header .title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .card header .kind .badge { margin-left: 4px; }
+  .card header strong { overflow-wrap: anywhere; }
+  .card .facts { font-size: 12px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+  .card .actions { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .card .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 8px; }
+  .card.rule { padding: 6px 10px; }
+  .card.task { cursor: default; padding: 6px 10px; }
+  .card.task:hover { border-color: var(--line); }
+  .row.tasks { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .warn { color: #b45309; }
+  .card.rule header { align-items: baseline; }
+  .rule-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin-top: 4px; }
+  .rule-foot .facts, .rule-foot .actions { margin: 0; }
+  details.chips > summary { font-size: 12px; color: var(--muted); }
+  details.chips[open] { display: block; }
+  .card.rule header strong { font-weight: 500; font-size: 13px; }
+  .prio { font: 11px ui-monospace, Menlo, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .rules { margin-top: 4px; }
+  .chips, .refs { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .chips .edge, .refs .edge { margin-right: 4px; }
+  .chip { font-size: 12px; background: var(--chip); border-radius: 4px; padding: 1px 6px; color: var(--ink); }
+  a.ref { font-size: 13px; font-weight: 600; }
+  button.code-btn { font: inherit; font-size: 12px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--ink); cursor: pointer; }
+  button.code-btn:hover { border-color: var(--accent); }
+  section.detail { position: fixed; inset: 0; z-index: 10; overflow: auto; background: var(--bg); padding: 16px max(24px, calc(50vw - 520px)) 48px; }
+  .detail-bar { position: sticky; top: 0; background: var(--bg); padding: 8px 0; }
+  .detail h2 { font-size: 20px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .detail h2 .icon { width: 32px; height: 32px; }
+  .facts-table { width: auto; min-width: 60%; }
+  .facts-table th { width: 110px; }
+  ol.timeline { font-size: 13px; }
+  ul.links { list-style: none; padding: 0; }
+  ul.links li { margin: 4px 0; }
+  dialog.code-dialog { width: min(900px, 92vw); max-height: 86vh; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); padding: 16px; }
+  dialog.code-dialog::backdrop { background: rgba(0,0,0,.35); }
+  dialog.code-dialog pre.tf { max-height: 70vh; }
+  .dialog-bar { text-align: right; }
+  @media (max-width: 1100px) { .stages { grid-template-columns: 1fr; } .stage + .stage::before { display: none; } }
+  details.list { margin-top: 32px; }
+  details.list > summary { font-weight: 600; }
+  .icon { display: inline-block; width: 20px; height: 20px; background: no-repeat center / contain; vertical-align: -5px; }
+  h2 .icon { width: 22px; height: 22px; border-radius: 4px; vertical-align: -6px; }
+  .head .kind { margin-left: 2px; }
+  details.code { margin: 2px 0 6px; }
+  details.code > summary { color: var(--accent); font-size: 12px; }
+  .code-head { font-size: 12px; color: var(--muted); margin: 4px 0; }
+  pre.tf { margin: 0; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 420px; }
+  pre.tf .ln { display: inline-block; width: 3.5em; color: var(--muted); user-select: none; }
+  /* icons */
+</style>
+</head>
+<body>
+<header>
+  <h1>Tether</h1>
+  <div class="muted">Read-only. Generated <%= h(@generated_at.strftime("%Y-%m-%d %H:%M UTC")) %>. <%= h(discovery_summary) %> Changes go through pull requests to the owning repository.</div>
+</header>
+<nav role="tablist">
+<% tabs.each_with_index do |(name, items), i| -%>
+  <button role="tab" aria-selected="<%= i.zero? %>" data-tab="<%= slug(name) %>"><%= h(name) %><span class="count"><%= items.size %></span></button>
+<% end -%>
+</nav>
+<main>
+<% tabs.each_with_index do |(name, items), i| -%>
+<% terraform = items.any? { |item| item.source == :terraform } -%>
+<% selectable = items.any? { |item| selectable?(item) } -%>
+<% hidden_tab = items.all? { |item| item.source == :hidden } -%>
+<section id="<%= slug(name) %>" <%= "hidden" unless i.zero? %>>
+<% if name == Tether::Catalog::UNCATEGORIZED -%>
+  <p class="note">Resources that no loaded Terraform state owns and no rule in categories.yml matches. Select some to categorize them or to generate Terraform for them.</p>
+<% if suggestions.any? -%>
+  <details class="suggest">
+    <summary><strong><%= suggestions.sum(&:total) %></strong> of these carry a <code>managed_by</code> tag. These categories.yml rules would sort them into <%= suggestions.map(&:category).uniq.size %> categories.</summary>
+    <table class="compact">
+      <thead><tr><th>managed_by</th><th>Category</th><th>Resources</th></tr></thead>
+      <tbody>
+<% suggestions.each do |s| -%>
+        <tr><td><code><%= h(s.value) %></code></td><td><%= h(s.category) %></td><td><%= s.total %></td></tr>
+<% end -%>
+      </tbody>
+    </table>
+    <textarea readonly><%= h(suggestions_yaml) %></textarea>
+    <p class="note">A rule whose category is a repository name joins that repository's tab. Loading the repository's other state files, such as uat or previews, moves those resources under Terraform instead.</p>
+  </details>
+<% end -%>
+<% elsif hidden_tab -%>
+  <p class="note">Created by AWS, or by an AWS service acting for you. The reason column says which.</p>
+<% elsif items.none? { |item| item.source == :terraform } -%>
+  <p class="note">Categorized by rules in categories.yml. No loaded Terraform state owns these resources.</p>
+<% end -%>
+<% if selectable -%>
+  <div class="toolbar" data-for="<%= slug(name) %>">
+    <button data-action="all">Select all</button>
+    <button data-action="terraform">Terraform for selected</button>
+    <input data-role="category" placeholder="category name" size="18">
+    <button data-action="categorize">Categorize selected</button>
+  </div>
+  <textarea readonly hidden data-role="output"></textarea>
+  <p class="note" hidden data-role="hint"></p>
+<% end -%>
+<% if flow_tab?(name) -%>
+  <p class="note">Follow a request from left to right: the load balancer and its listener rules, the target group a rule forwards to, then the ECS service that serves it. Each card holds the resources that belong to it. Click a card for its details page, or Code for its Terraform.</p>
+<% topologies(name).each do |environment, topology| -%>
+  <h2 class="env"><%= h(environment) %></h2>
+  <div class="stages">
+<% stages(topology).each do |title, note, nodes| -%>
+    <div class="stage">
+      <h3><%= h(title) %> <span class="muted"><%= nodes.size %></span></h3>
+      <p class="note"><%= h(note) %></p>
+      <div class="stage-cards">
+<% nodes.each do |node| -%>
+      <%= top_card(topology, node) %>
+<% end -%>
+      </div>
+    </div>
+<% end -%>
+  </div>
+<% other_sections(topology).each do |section| -%>
+  <h3><%= h(section.title) %></h3>
+  <p class="note"><%= h(section.note) %></p>
+  <div class="cards">
+<% section.roots.each do |root| -%>
+    <%= top_card(topology, root) %>
+<% end -%>
+  </div>
+<% end -%>
+<% detail_nodes(topology).each do |node| -%>
+  <%= detail_html(topology, node) %>
+<% end -%>
+<% end -%>
+  <details class="list"><summary>All <%= items.size %> resources as a list, by AWS service</summary>
+<% end -%>
+<% by_service(items).each do |service, list| -%>
+  <h2><% if (icon = Tether::Icons.for_service(service)) %><span class="<%= icon %>" aria-hidden="true"></span> <% end %><%= h(service) %> <span class="muted"><%= list.size %></span></h2>
+  <table>
+    <thead><tr>
+<% if selectable %>      <th></th>
+<% end %>      <th>Resource</th><th>Type</th>
+<% if terraform %>      <th>Terraform</th><th>Created</th><th>Last changed</th>
+<% end %><% if hidden_tab %>      <th>Reason</th>
+<% end %>      <th>Tags</th>
+    </tr></thead>
+    <tbody>
+<% list.sort_by { |item| item.name.to_s }.each do |item| -%>
+      <tr data-arn="<%= h(item.arn) %>" data-import="<%= h(import_block(item)) %>">
+<% if selectable %>        <td><% if selectable?(item) %><input type="checkbox" aria-label="select"><% end %></td>
+<% end %>        <td>
+          <details><summary><%= h(item.name) %><% if missing_from_discovery?(item) %> <span class="badge">not in discovery</span><% end %></summary>
+            <code class="arn"><%= h(item.arn) %></code>
+<% item.state.each do |row| -%>
+            <div class="muted"><%= h(row["environment"]) %> · <%= h(row["state_key"]) %> · <%= h(row["account"]) %> account</div>
+            <ol>
+<% row["timeline"].each do |commit| -%>
+              <li><%= commit_html(row["repository"], commit) %></li>
+<% end -%>
+            </ol>
+            <%= code_html(row) %>
+<% end -%>
+          </details>
+        </td>
+        <td><code><%= h(item.resource_type) %></code></td>
+<% if terraform -%>
+<% if item.state.any? -%>
+<% row = item.state.first -%>
+        <td><% item.state.map { |r| r["address"] }.uniq.each do |address| %><code class="address"><%= h(address) %></code><% end %><div class="muted"><%= h(item.state.map { |r| r["environment"] }.uniq.join(", ")) %></div></td>
+        <td><%= commit_html(row["repository"], row["created"]) %></td>
+        <td><%= commit_html(row["repository"], row["last_modified"]) %></td>
+<% else -%>
+        <td colspan="3" class="muted">Not in a loaded state file. Categorized by a rule in categories.yml.</td>
+<% end -%>
+<% end -%>
+<% if hidden_tab %>        <td class="muted"><%= h(item.reason) %></td>
+<% end -%>
+        <td class="tags"><% shown, rest = tag_split(item.tags) %><% shown.each do |key, value| %><span class="tag"><%= h(key) %>=<%= h(value) %></span><% end %><% if rest.any? %><details><summary class="muted"><%= rest.size %> more</summary><% rest.each do |key, value| %><span class="tag"><%= h(key) %>=<%= h(value) %></span><% end %></details><% end %></td>
+      </tr>
+<% end -%>
+    </tbody>
+  </table>
+<% end -%>
+<% if flow_tab?(name) %>  </details>
+<% end -%>
+</section>
+<% end -%>
+</main>
+<dialog class="code-dialog"><div class="dialog-bar"><button type="button" data-close>Close</button></div><div data-role="code"></div></dialog>
+<script>
+  const dialog = document.querySelector("dialog.code-dialog");
+  dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+  document.addEventListener("click", (event) => {
+    const code = event.target.closest("button.code-btn");
+    if (code) {
+      event.stopPropagation();
+      const source = document.getElementById(code.dataset.code)?.querySelector("details.code");
+      if (!source) return;
+      const copy = source.cloneNode(true);
+      copy.open = true;
+      dialog.querySelector("[data-role=code]").replaceChildren(copy);
+      dialog.showModal();
+      return;
+    }
+    if (event.target.closest("a, button, summary, input, textarea, dialog")) return;
+    const card = event.target.closest(".card");
+    if (card && card.dataset.detail) location.hash = card.dataset.detail;
+  });
+  const route = () => {
+    const id = location.hash.slice(1);
+    document.querySelectorAll("section.detail").forEach((s) => { s.hidden = s.id !== id; });
+    const target = id && document.getElementById(id);
+    if (target && target.classList.contains("detail")) { target.scrollTop = 0; return; }
+    if (target && target.classList.contains("card")) {
+      target.closest("main > section").hidden = false;
+      target.classList.add("flash");
+      setTimeout(() => target.classList.remove("flash"), 1200);
+    }
+  };
+  window.addEventListener("hashchange", route);
+  document.querySelectorAll("[data-back]").forEach((link) => link.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (history.length > 1) history.back(); else location.hash = "";
+  }));
+  route();
+  document.querySelectorAll("nav button").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll("nav button").forEach((t) => t.setAttribute("aria-selected", t === tab));
+      document.querySelectorAll("main > section").forEach((s) => { s.hidden = s.id !== tab.dataset.tab; });
+    });
+  });
+  document.querySelectorAll(".toolbar").forEach((bar) => {
+    const section = document.getElementById(bar.dataset.for);
+    const output = section.querySelector("[data-role=output]");
+    const hint = section.querySelector("[data-role=hint]");
+    const selected = () => [...section.querySelectorAll("tbody input[type=checkbox]:checked")].map((box) => box.closest("tr"));
+    const show = (text, note) => { output.hidden = false; output.value = text; hint.hidden = false; hint.textContent = note; output.select(); };
+    bar.addEventListener("click", (event) => {
+      const action = event.target.dataset.action;
+      if (action === "all") {
+        const boxes = [...section.querySelectorAll("tbody input[type=checkbox]")];
+        const on = boxes.some((box) => !box.checked);
+        boxes.forEach((box) => { box.checked = on; });
+      } else if (action === "terraform") {
+        const rows = selected();
+        const blocks = rows.map((row) => row.dataset.import).filter(Boolean);
+        const skipped = rows.filter((row) => !row.dataset.import).map((row) => "# not supported yet: " + row.dataset.arn);
+        show(blocks.concat(skipped).join("\n"),
+          "Put these import blocks in the repository that should own the resources, run terraform plan -generate-config-out=generated.tf, and open a pull request with both files.");
+      } else if (action === "categorize") {
+        const name = bar.querySelector("[data-role=category]").value.trim() || "new-category";
+        const rules = selected().map((row) => '    - arn: "' + row.dataset.arn + '"');
+        show("categories:\n  " + name + ":\n" + rules.join("\n"),
+          "Add these rules to categories.yml in a pull request. A tag rule, such as - tags: { app: shop }, also catches resources created later.");
+      }
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<% content_for :title, "Create a workspace" %>
+<section class="panel">
+  <h1>Create a workspace</h1>
+  <%= field_error(@signup, :base) %>
+  <% if @dev_sign_in %>
+    <p class="muted">Development: the owner email is typed, not checked with Google.</p>
+    <%= form_with model: @signup, url: apex_workspaces_path, class: "stack", data: { controller: "slug", turbo: false } do |form| %>
+      <label class="field">Name
+        <%= form.text_field :name, required: true, autofocus: true, data: { slug_target: "name", action: "input->slug#derive" } %>
+        <%= field_error(@signup, :name) %>
+      </label>
+      <label class="field">Owner email
+        <%= form.email_field :email, required: true, data: { slug_target: "email", action: "input->slug#derive" } %>
+        <%= field_error(@signup, :email) %>
+      </label>
+      <label class="field">Address
+        <span class="row"><%= form.text_field :slug, placeholder: "from the owner email", style: "flex:1", data: { slug_target: "slug", action: "input->slug#edit" } %> <span class="muted">.<%= TenantHost.base %></span></span>
+        <%= field_error(@signup, :slug) %>
+      </label>
+      <button class="btn btn-dark">Create workspace</button>
+    <% end %>
+  <% else %>
+    <p class="muted">Sign in with the Google Workspace account of the owner. People from the same domain can then sign in.</p>
+    <%= form_with url: "/auth/google_oauth2", class: "stack", data: { turbo: false } do |form| %>
+      <label class="field">Name
+        <%= form.text_field :signup_name, required: true, autofocus: true %>
+      </label>
+      <button class="btn btn-dark">Sign in with Google</button>
+    <% end %>
+  <% end %>
+</section>

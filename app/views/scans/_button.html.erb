@@ -1,0 +1,10 @@
+<% style = name == "scan_all" ? "btn" : "btn btn-dark" %>
+<% busy = t("scans.busy") %>
+<div id="<%= name %>">
+  <% if project.scanning? %>
+    <button class="<%= style %>" disabled><%= busy %> <span class="spinner" aria-hidden="true"></span></button>
+  <% else %>
+    <%= button_to t("scans.#{name}"), scan_path, params: { button: name }, class: style,
+                  data: { turbo_submits_with: "#{busy} <span class=\"spinner\" aria-hidden=\"true\"></span>" } %>
+  <% end %>
+</div>

@@ -1,0 +1,7 @@
+<%# Saving stays where it was made: the edit form, or the role step of the
+    account page, morphs in place with each message under its field. %>
+<% if params[:section] == "access_step" %>
+  <%= turbo_stream.replace(dom_id(@account, :access_step), method: :morph, partial: "accounts/access_step", locals: { account: @account }) %>
+<% else %>
+  <%= turbo_stream.replace(dom_id(@account, :form), method: :morph, partial: "accounts/form", locals: { account: @account, saved: @saved }) %>
+<% end %>

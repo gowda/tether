@@ -1,0 +1,29 @@
+# Quote keys and values such as "on" and "yes" when they represent strings.
+# YAML otherwise interprets them as booleans.
+
+en:
+  account_jobs:
+    access:
+      button: Check access
+      busy: Checking access
+      done: Checked
+      never: Not checked yet
+    discovery:
+      button: Discover now
+      busy: Discovering
+      done: Discovered
+      never: Not discovered yet
+  scans:
+    scan_all: Scan all
+    scan_now: Scan now
+    busy: Scanning
+  hello: "Hello world"
+  activerecord:
+    attributes:
+      workspace:
+        slug: "Address"
+      state_source:
+        file: "State file"
+        bucket: "S3 bucket"
+        object_key: "Path in the bucket"
+        aws_account: "AWS account"

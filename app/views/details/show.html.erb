@@ -1,0 +1,109 @@
+<% content_for :title, @item.name %>
+<% row = @rows.first %>
+<% repository = row && current_project.repositories.find_by(name: row["repository"]) %>
+<p class="breadcrumb">
+  <%= link_to "Applications", root_path %> /
+  <%= safe_join(@item.categories.map { |name| link_to(name, { Tether::Catalog::UNCATEGORIZED => uncategorized_path, Tether::Catalog::HIDDEN => hidden_path }.fetch(name) { application_path(name) }) }, ", ") %> /
+  <%= @item.name %>
+</p>
+<div class="row-between">
+  <div class="row">
+    <%= item_icon(@item, small: false) %>
+    <div class="stack-tight"><h1><%= @node ? @topology.short_name(@node) : @item.name %></h1>
+      <span class="small muted mono"><%= @node ? @topology.name(@node) : @item.arn %></span></div>
+  </div>
+  <div class="row">
+    <span class="chip"><%= { terraform: "Tracked by code", code: "Described by code", owned: "Part of another resource" }.fetch(@item.source) { @item.source.to_s.humanize } %></span>
+    <% if @item.source == :terraform %><% @item.categories.each do |name| %><%= link_to "Show in flow#{": #{name}" if @item.categories.many?}", application_path(name), class: "btn" %><% end %>
+    <% elsif @item.discovered %><%= link_to "Generate Terraform", new_terraform_path(arns: [@item.arn]), class: "btn" %><% end %>
+  </div>
+</div>
+
+<% if @signals.any? %>
+  <div class="attention"><% @signals.each do |signal| %><span><b><%= signal.message %></b> <%= signal.data["reason"] %></span><% end %></div>
+<% end %>
+
+<%= render "details/links", item: @item %>
+
+<div class="grid-2">
+  <div class="stack">
+    <% if row %>
+      <section class="panel">
+        <div class="row-between"><h2>Code origin</h2>
+          <% if (url = repository&.github_blob_url(row["block"])) %><%= link_to "Open on GitHub ↗", url, target: "_blank", rel: "noopener" %><% end %></div>
+        <% [["Created by", row["created"]], ["Last changed by", row["last_modified"]]].each do |label, commit| %>
+          <div class="small"><span class="muted"><%= label %></span>
+            <% if commit %><%= link_to_if repository&.github, commit["sha"].to_s.first(7), repository&.github_commit_url(commit["sha"]) %> <%= commit["subject"] %>
+              <span class="muted">· <%= commit["author"] %> · <%= commit["authored_at"].to_s[0, 10] %></span>
+            <% else %><span class="muted">commit not found</span><% end %></div>
+        <% end %>
+        <% if (block = row["block"]) %>
+          <p class="small mono"><%= render "shared/block_location", repository: repository, block: block, address: row["address"] %></p>
+          <div class="code"><%= render "shared/numbered_code", code: block["code"], first_line: block["first_line"] %></div>
+          <p class="small muted">On <%= block["branch"] %> at <%= render "shared/commit_card", repository: repository, commit: row["timeline"].to_a.find { |c| c["sha"] == block["sha"] } || { "sha" => block["sha"] } %></p>
+        <% else %>
+          <p class="small"><code><%= row["address"] %></code> <span class="muted">· the code block was not found; read the code history of <%= row["repository"] %>.</span></p>
+        <% end %>
+      </section>
+      <% if row["timeline"].present? %>
+        <section class="panel"><h2>Change timeline</h2>
+          <table class="list"><tbody>
+            <% row["timeline"].each_with_index do |commit, i| %>
+              <tr><td class="mono"><%= link_to_if repository&.github, commit["sha"].to_s.first(7), repository&.github_commit_url(commit["sha"]) %></td>
+                <td><%= commit["subject"] %><div class="tiny muted"><%= commit["authored_at"].to_s[0, 10] %> · <%= commit["author"] %><%= " · created" if i == row["timeline"].size - 1 %></div></td></tr>
+            <% end %>
+          </tbody></table>
+        </section>
+      <% end %>
+    <% elsif @mappings.any? %>
+      <% @mappings.each do |mapping| %>
+        <section class="panel">
+          <div class="row-between"><h2>Code origin</h2>
+            <% if (url = mapping.repository.github_blob_url(mapping.mapping_block)) %><%= link_to "Open on GitHub ↗", url, target: "_blank", rel: "noopener" %><% end %></div>
+          <p class="small"><span class="badge <%= 'ok' unless mapping.level == 'ambiguous' %>"><%= mapping.mapping_level_label %></span>
+            <%= render "shared/repository_applications", repository: mapping.repository %><%= " · #{mapping.environment}" if mapping.environment.present? %></p>
+          <% if mapping.level == "ambiguous" %>
+            <p class="small">This block could describe <%= pluralize(mapping.candidates.size, "resource") %>, this one among them. Pick the right one in <%= render "shared/repository_applications", repository: mapping.repository, anchor: dom_id(mapping) %>.</p>
+          <% end %>
+          <p class="small mono"><%= render "shared/block_location", repository: mapping.repository, block: mapping.mapping_block, address: mapping.block_address %></p>
+          <% if mapping.code.present? %><div class="code"><%= render "shared/numbered_code", code: mapping.code, first_line: mapping.first_line %></div><% end %>
+          <p class="small muted">On <%= mapping.branch %><% if mapping.commit["sha"].present? %> at <%= render "shared/commit_card", repository: mapping.repository, commit: mapping.commit %><% end %><% if mapping.read_at %> · read <%= local_time(mapping.read_at) %><% end %></p>
+        </section>
+      <% end %>
+    <% else %>
+      <section class="panel"><h2>Not in code</h2>
+        <p class="small">No code describes this resource yet. <%= @item.reason ? "Hidden: #{@item.reason}." : "" %></p>
+        <% if @item.discovered && Tether::TerraformImport.supported?(@item.resource_type) %>
+          <div><%= link_to "Generate Terraform to import it", new_terraform_path(arns: [@item.arn]), class: "btn" %></div><% end %>
+      </section>
+    <% end %>
+  </div>
+
+  <div class="stack">
+    <section class="panel"><h2>Details</h2>
+      <table class="list"><tbody>
+        <tr><th>Type</th><td><%= @node ? @topology.kind(@node) : @item.resource_type %></td></tr>
+        <tr><th>Application</th><td><%= @item.categories.join(", ") %></td></tr>
+        <% if row %><tr><th>Environment</th><td><%= row["environment"] %> · <span class="mono small"><%= row["state_key"] %></span></td></tr><% end %>
+        <tr><th>Region</th><td><%= @item.region %></td></tr>
+        <tr><th>ARN</th><td class="mono small" style="word-break: break-all"><%= @item.arn %></td></tr>
+        <% if @node %><% @topology.details(@node).each do |text| %><tr><th></th><td class="small"><%= text %></td></tr><% end %>
+          <% @topology.grants(@node).each do |text| %><tr><th>Access</th><td class="small"><%= text %></td></tr><% end %>
+          <% @topology.statements(@node).each do |text| %><tr><th>Allows</th><td class="small"><%= text %></td></tr><% end %><% end %>
+      </tbody></table>
+      <% if @item.tags.any? %>
+        <h3>Tags</h3>
+        <table class="list"><tbody><% @item.tags.sort.each do |key, value| %><tr><td class="mono small"><%= key %></td><td class="small"><%= value %></td></tr><% end %></tbody></table>
+      <% end %>
+    </section>
+    <% if @node && (@node.parents.any? || @node.children.any? || @node.routes.any?) %>
+      <section class="panel"><h2>Connections</h2>
+        <% if @node.parents.any? %><h3>Leads in from</h3>
+          <% @node.parents.each do |edge| %><%= render "applications/flow_support", project_context: project_context, topology: @topology, edge: Tether::Topology::Edge.new(edge.node, edge.label) %><% end %><% end %>
+        <% if @node.children.any? || @node.routes.any? %><h3>Leads to</h3>
+          <% @node.children.each do |edge| %><%= render "applications/flow_support", project_context: project_context, topology: @topology, edge: edge %><% end %>
+          <% @node.routes.each do |rule| %><%= render "applications/flow_support", project_context: project_context, topology: @topology, edge: Tether::Topology::Edge.new(rule, "route") %><% end %><% end %>
+      </section>
+    <% end %>
+  </div>
+</div>

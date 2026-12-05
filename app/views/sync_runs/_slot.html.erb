@@ -1,0 +1,6 @@
+<% run = SyncRun.latest(current_project, kind, subject) %>
+<% if run %>
+  <%= render "sync_runs/sync_run", sync_run: run %>
+<% else %>
+  <div id="<%= "sync_run_#{kind}_#{subject.parameterize}" %>" class="small muted">Not run yet.</div>
+<% end %>

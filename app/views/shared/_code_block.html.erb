@@ -1,0 +1,2 @@
+<%# Text in a block with a button that copies it. -%>
+<div class="code-block" data-controller="copy"><%= render "shared/copy_button" %><div class="code"><%= tag.pre(text, data: { copy_target: "source" }) %></div></div><%# -%>

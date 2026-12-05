@@ -1,0 +1,3 @@
+categories:
+  cache:
+    - tags: { managed_by: cache/infra }

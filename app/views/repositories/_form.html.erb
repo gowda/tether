@@ -1,0 +1,16 @@
+<%= form_with model: repository, url: repository.new_record? ? repositories_path : repository_path(repository), class: "panel" do |f| %>
+  <%= field_error(repository, :base) %>
+  <% unless repository.github_id %>
+    <div class="grid-2">
+      <div class="field"><%= f.label :name %><%= f.text_field :name, placeholder: "shop" %><%= field_error(repository, :name) %></div>
+      <div class="field"><%= f.label :local_path, "Local path" %><%= f.text_field :local_path, placeholder: "~/code/shop" %><%= field_error(repository, :local_path) %>
+        <span class="hint">Development only: a checkout on this machine.</span></div>
+    </div>
+  <% end %>
+  <div class="field"><%= f.label :terraform_dir, "Terraform folder" %><%= f.text_field :terraform_dir, placeholder: "infra" %><%= field_error(repository, :terraform_dir) %>
+    <span class="hint">The folder with the .tf files, from the top of the repository.</span></div>
+  <div class="field"><%= f.label :branches_text, "Branches" %>
+    <%= f.text_area :branches_text, value: BranchList.format(repository.branches), rows: 4, placeholder: "develop = develop\nproduction = main" %>
+    <span class="hint">One line per environment: the branch it deploys from.</span></div>
+  <div class="row"><%= f.submit repository.new_record? ? "Add repository" : "Save", class: "btn btn-dark" %><%= link_to "Cancel", repositories_path, class: "btn" %></div>
+<% end %>

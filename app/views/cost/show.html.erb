@@ -1,0 +1,50 @@
+<% content_for :title, "Cost" %>
+<div class="row-between">
+  <div class="stack-tight"><h1>Cost by business capability</h1>
+    <p class="small muted">What the AWS bill pays for, grouped by what it does for the business</p></div>
+  <div class="row">
+    <% if @report.months.any? %>
+      <%= form_with url: cost_path, method: :get do %>
+        <%= select_tag :month, options_for_select(@report.months.map { |m| [m.strftime("%B %Y"), m.strftime("%Y-%m")] }, @report.month&.strftime("%Y-%m")), onchange: "this.form.requestSubmit()", "aria-label": "Month" %>
+      <% end %>
+    <% end %>
+    <%= button_to "Refresh from Cost Explorer", cost_refresh_path, class: "btn" %>
+  </div>
+</div>
+<% current_project.aws_accounts.each do |account| %><%= render "sync_runs/slot", kind: "cost", subject: account.slug %><% end %>
+<% if @report.any? %>
+  <% unit = @report.unit %>
+  <div class="row" style="gap: 32px">
+    <div class="stat"><b><%= money(@report.total, unit) %></b><span class="small muted">Total<% if (prev = @report.previous_total)&.positive? %> · <%= number_to_percentage((@report.total - prev) / prev * 100, precision: 0, format: "%n%") %> on last month<% end %></span></div>
+    <div class="stat"><b><%= money(@report.assigned, unit) %></b><span class="small muted">assigned to <%= pluralize(@capabilities.size, "capability") %></span></div>
+    <div class="stat"><b><%= money(@report.unassigned, unit) %></b><span class="small muted">unassigned</span></div>
+  </div>
+  <section class="panel"><h2>Capabilities</h2>
+    <% @report.by_capability.each do |capability, amount| %>
+      <details>
+        <summary><b><%= capability.name %></b> · <%= money(amount, unit) %></summary>
+        <table class="list"><tbody>
+          <% capability.categories.each do |name| %><tr><td><%= link_to name, application_path(name) %></td><td class="num"><%= money(@report.by_category.fetch(name, 0), unit) %></td></tr><% end %>
+        </tbody></table>
+        <%= form_with model: capability, url: capability_path(capability), method: :patch, class: "row" do |f| %>
+          <%= f.select :categories, (project_context.repository_names + project_context.category_names).uniq, { selected: capability.categories }, multiple: true, size: 5 %>
+          <%= f.submit "Save", class: "btn" %>
+        <% end %>
+        <%= button_to "Remove", capability_path(capability), method: :delete, class: "btn" %>
+      </details>
+    <% end %>
+    <%= form_with model: Capability.new, url: capabilities_path, class: "row" do |f| %>
+      <%= f.text_field :name, placeholder: "New capability, such as Checkout", "aria-label": "Capability name" %>
+      <%= f.select :categories, (project_context.repository_names + project_context.category_names).uniq, {}, multiple: true, size: 4, "aria-label": "Applications" %>
+      <%= f.submit "Add capability", class: "btn" %>
+    <% end %>
+  </section>
+  <div class="grid-2">
+    <section class="panel"><h2>By application</h2>
+      <table class="list"><tbody><% @report.by_category.sort_by { |_, v| -v }.each do |name, amount| %><tr><td><%= name %></td><td class="num"><%= money(amount, unit) %></td></tr><% end %></tbody></table></section>
+    <section class="panel"><h2>By service</h2>
+      <table class="list"><tbody><% @report.by_service.sort_by { |_, v| -v }.first(15).each do |name, amount| %><tr><td><%= name %></td><td class="num"><%= money(amount, unit) %></td></tr><% end %></tbody></table></section>
+  </div>
+<% else %>
+  <p class="muted">No cost read yet. Refresh from Cost Explorer once an account's access check passes.</p>
+<% end %>

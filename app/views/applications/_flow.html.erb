@@ -1,0 +1,68 @@
+<div class="stack-tight"><h2>How a request reaches <%= @name %></h2>
+  <p class="small muted">Hover a resource for its full name · click to open details</p></div>
+<% if flow.rows.empty? %>
+  <% unless any_balancer %><p class="muted">No load balancer leads to this application in <%= current_environment %>.</p><% end %>
+<% else %>
+  <div class="flow-scroll"><div class="flow">
+    <% ["Load balancer", "Listener", "Rules", "Target group", "Service", "Running tasks"].each_with_index do |head, i| %>
+      <% if i.positive? %><div></div><% end %><div class="head"><%= head %></div>
+    <% end %>
+    <% previous = nil %>
+    <% shown = Set.new %>
+    <% flow.rows.each do |row| %>
+      <% hops = [row.load_balancer, row.listener, row.rule, row.target_group, row.service] %>
+      <% hops.each_with_index do |node, i| %>
+        <% if i.positive? %><div class="arrow"><%= node && (previous.nil? || previous[i] != node || previous[i - 1] != hops[i - 1]) ? "→" : "" %></div><% end %>
+        <div class="cell">
+          <% repeated = previous && previous.first(i + 1) == hops.first(i + 1) %>
+          <% if i == 2 && row.default_rule? && !repeated %>
+            <span class="node">Default rule</span>
+          <% elsif node && !repeated %>
+            <% case node.type %>
+            <% when "aws_lb_listener_rule" %>
+              <%= render "applications/flow_node", project_context: project_context, topology: topology, node: node, note: "priority #{node.attributes['priority']}" %>
+            <% when "aws_ecs_service" %>
+              <% short = flow.short_of_desired?(node) %>
+              <%= render "applications/flow_node", project_context: project_context, topology: topology, node: node, warn: short, note: short ? "! #{flow.tasks(node).size} of #{flow.desired(node)} desired" : (render("applications/owner_note", node: node).presence || (flow.desired(node) && "#{flow.desired(node)} desired") || "Service · #{topology.short_name(flow.task_definition(node)) if flow.task_definition(node)}") %>
+            <% else %>
+              <%= render "applications/flow_node", project_context: project_context, topology: topology, node: node, note: render("applications/owner_note", node: node).presence %>
+            <% end %>
+            <% unless shown.include?(node.key) %>
+              <% flow.supports(node).each do |edge| %><%= render "applications/flow_support", project_context: project_context, topology: topology, edge: edge %><% end %>
+              <% shown << node.key %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+      <div class="arrow"><%= row.service ? "→" : "" %></div>
+      <div class="cell">
+        <% if row.service && topology.tasks_loaded?(row.service) && (previous.nil? || previous[4] != row.service) %>
+          <% tasks = flow.tasks(row.service) %>
+          <div class="node <%= 'warn' if flow.short_of_desired?(row.service) %>" title="<%= tasks.map { |t| t['arn'] }.join("\n") %>">
+            <%= aws_icon(type: "aws_ecs_task_definition") %>
+            <span class="label"><b><%= tasks.size %> / <%= flow.desired(row.service) || "?" %> running</b>
+              <span><%= tasks.map { |t| t.dig("details", "launch_type") }.compact.uniq.join(", ").presence || "ECS task" %></span></span>
+          </div>
+        <% end %>
+      </div>
+      <% previous = hops %>
+    <% end %>
+  </div></div>
+<% end %>
+
+<% if flow.workers.any? %>
+  <h2>Services without a load balancer</h2>
+  <div class="grid-cards">
+    <% flow.workers.each do |service| %>
+      <div class="cell stack-tight">
+        <%= render "applications/flow_node", project_context: project_context, topology: topology, node: service, warn: flow.short_of_desired?(service), note: topology.tasks_loaded?(service) ? "#{flow.tasks(service).size} of #{flow.desired(service)} tasks running" : nil %>
+        <% flow.supports(service).each do |edge| %><%= render "applications/flow_support", project_context: project_context, topology: topology, edge: edge %><% end %>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+<div class="legend">
+  <span><i style="border: 2px dashed #111"></i> needs attention</span>
+  <span><i style="background: #f4f4f2; border: 1px solid #999"></i> owned by another app</span>
+  <span>Indented rows hang off the hop they belong to: security groups, roles, logs, alarms</span>
+</div>

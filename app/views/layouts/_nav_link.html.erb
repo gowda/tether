@@ -1,0 +1,4 @@
+<% count = local_assigns[:count] -%>
+<%= link_to(path, class: ["navlink", ("sub" if local_assigns[:sub])], "aria-current": ("page" if local_assigns[:current])) do -%>
+<%= tag.span(label) %><%= tag.span(number_with_delimiter(count), class: "count") if count -%>
+<% end -%>

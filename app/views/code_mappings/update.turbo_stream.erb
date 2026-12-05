@@ -1,0 +1,1 @@
+<%= turbo_stream.replace(dom_id(@repository, :code), method: :morph, partial: "applications/code", locals: { repository: @repository, errors: @errors, mappings: @mappings }) %>

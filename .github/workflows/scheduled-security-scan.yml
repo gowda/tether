@@ -1,0 +1,16 @@
+name: scheduled-security-scan
+
+on:
+  schedule:
+    - cron: "0 3 1,16 * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-security-scan
+  cancel-in-progress: false
+
+jobs:
+  security-scan:
+    uses: ./.github/workflows/security-scan.yml

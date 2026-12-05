@@ -1,0 +1,6 @@
+<% content_for :title, "Sign-in failed" %>
+<section class="panel">
+  <h1>Sign-in failed</h1>
+  <p><%= @reason %></p>
+  <%= link_to "Try again", apex_root_path, class: "btn" %>
+</section>

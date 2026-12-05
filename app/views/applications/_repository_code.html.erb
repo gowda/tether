@@ -1,0 +1,3 @@
+<% repositories.each do |repository| %>
+  <%= render "applications/code", repository: repository, mappings: repository.code_mappings.in_environment(current_environment) %>
+<% end %>

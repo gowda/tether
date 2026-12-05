@@ -1,0 +1,80 @@
+{
+  "contract": "tether.discovery/v1",
+  "account_id": "111111111111",
+  "collected_at": "2026-12-01T06:00:00Z",
+  "source": "resource-explorer-2",
+  "resources": [
+    {
+      "arn": "arn:aws:sqs:us-east-1:111111111111:shop-orders",
+      "service": "sqs",
+      "resource_type": "sqs:queue",
+      "region": "us-east-1",
+      "tags": {
+        "app": "shop"
+      }
+    },
+    {
+      "arn": "arn:aws:ec2:us-east-1:111111111111:security-group/sg-0abc",
+      "service": "ec2",
+      "resource_type": "ec2:security-group",
+      "region": "us-east-1",
+      "tags": {
+        "Name": "web"
+      }
+    },
+    {
+      "arn": "arn:aws:s3:::shop-exports-old",
+      "service": "s3",
+      "resource_type": "s3:bucket",
+      "region": "us-east-1",
+      "tags": {
+        "app": "shop"
+      }
+    },
+    {
+      "arn": "arn:aws:sns:us-east-1:111111111111:cache-alerts",
+      "service": "sns",
+      "resource_type": "sns:topic",
+      "region": "us-east-1",
+      "tags": {
+        "managed_by": "cache/infra"
+      }
+    },
+    {
+      "arn": "arn:aws:ec2:us-east-1:111111111111:network-interface/eni-1",
+      "service": "ec2",
+      "resource_type": "ec2:network-interface",
+      "region": "us-east-1"
+    },
+    {
+      "arn": "arn:aws:apigateway:us-east-1::/restapis/abc123",
+      "service": "apigateway",
+      "resource_type": "apigateway:restapis",
+      "region": "us-east-1",
+      "tags": {}
+    },
+    {
+      "arn": "arn:aws:ecs:us-east-1:111111111111:task-definition/shop-web:7",
+      "service": "ecs",
+      "resource_type": "ecs:task-definition",
+      "region": "us-east-1",
+      "tags": {}
+    },
+    {
+      "arn": "arn:aws:ecs:us-east-1:111111111111:task-definition/shop-web:8",
+      "service": "ecs",
+      "resource_type": "ecs:task-definition",
+      "region": "us-east-1",
+      "tags": {}
+    },
+    {
+      "arn": "arn:aws:sqs:us-east-1:111111111111:shop-orders-uat",
+      "service": "sqs",
+      "resource_type": "sqs:queue",
+      "region": "us-east-1",
+      "tags": {
+        "managed_by": "shop/infra"
+      }
+    }
+  ]
+}

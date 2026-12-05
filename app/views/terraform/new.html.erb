@@ -1,0 +1,31 @@
+<% content_for :title, "Generate Terraform" %>
+<p class="breadcrumb"><%= link_to "Uncategorized", uncategorized_path %> / Generate Terraform</p>
+<h1>Generate Terraform</h1>
+<p class="small muted">Import blocks that bring these resources under a repository. Nothing changes in AWS.</p>
+<p class="small"><b><%= pluralize(@items.size, "resource") %></b> · <%= @items.first(4).map(&:name).join(", ") %><%= "…" if @items.size > 4 %></p>
+<% if @generator.unsupported.any? %>
+  <div class="notice alert">No import id is known for <%= @generator.unsupported.map(&:resource_type).uniq.join(", ") %>; those <%= pluralize(@generator.unsupported.size, "resource") %> are left out.</div>
+<% end %>
+<div class="grid-2">
+  <section class="panel">
+    <div class="row-between"><h2 class="mono"><%= @generator.path("imports.tf") %></h2></div>
+    <%= render "shared/code_block", text: @generator.imports_tf %>
+    <p class="small">Then run <code><%= @generator.command %></code> in that folder: Terraform writes the resource blocks into <code><%= @generator.name %>.tf</code> from what is live. Review it, run a plan that shows only imports, and open the pull request.</p>
+  </section>
+  <%= form_with url: new_terraform_path, method: :get, class: "panel" do %>
+    <h2>Where it goes</h2>
+    <% @items.each do |item| %><input type="hidden" name="arns[]" value="<%= item.arn %>"><% end %>
+    <div class="field"><label for="repository">Repository</label><%= select_tag :repository, options_for_select(@repositories.map(&:name), @repository&.name) %></div>
+    <div class="field"><label for="folder">Folder</label><%= text_field_tag :folder, @generator.folder %></div>
+    <div class="field"><label for="file">File name for generated code</label><%= text_field_tag :file, @generator.name %></div>
+    <div class="row"><button class="btn" type="submit">Update</button></div>
+    <% if (url = @generator.github_new_file_url(@repository)) %>
+      <div class="divider"></div>
+      <div class="action-row">
+        <div class="action-text"><b>Open on GitHub</b>
+          <span>Opens imports.tf as a new file. Commit it to the suggested branch <code><%= @generator.branch %></code>, then review and merge.</span></div>
+        <%= link_to "Open on GitHub ↗", url, class: "btn btn-dark", target: "_blank", rel: "noopener" %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

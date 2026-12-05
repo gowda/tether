@@ -1,0 +1,8 @@
+<% copy_shapes = [tag.rect(x: 9, y: 9, width: 12, height: 12, rx: 2),
+                  tag.path(d: "M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1")]
+   copied_shapes = [tag.path(d: "M2 12l5 5L18 6"), tag.path(d: "M12 16l1 1L22 7")] -%>
+<%= tag.button(type: "button", class: "btn copy-btn", data: { copy_target: "button", action: "copy#copy" }) do -%>
+<%= render "shared/stroke_icon", klass: "icon-copy", shapes: copy_shapes -%>
+<%= render "shared/stroke_icon", klass: "icon-copied", shapes: copied_shapes -%>
+<%= tag.span("Copy", data: { copy_target: "label" }, "aria-live": "polite") -%>
+<% end -%>

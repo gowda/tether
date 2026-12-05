@@ -1,0 +1,6 @@
+<% content_for :title, "Sign in" %>
+<section class="panel">
+  <h1>Sign in to <%= @workspace.name %></h1>
+  <p class="muted">Use your Google Workspace account<%= " from #{@workspace.sso_domains.to_sentence}" if @workspace.sso_domains.any? %>.</p>
+  <%= button_to "Continue with Google", "/auth/google_oauth2", class: "btn btn-dark", data: { turbo: false } %>
+</section>

@@ -1,0 +1,5 @@
+<%# "Succeeded" with a check, "Failed" in red, otherwise the state as it is. -%>
+<% style = { "succeeded" => "ok", "failed" => "bad" }[run.status] -%>
+<%= tag.span(class: ["status", style]) do -%>
+<%= run.status.capitalize %><%= render "shared/check_icon" if run.status == "succeeded" -%>
+<% end -%>

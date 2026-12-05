@@ -1,0 +1,6 @@
+<% sha = commit["sha"].to_s
+   url = repository&.github_commit_url(sha) -%>
+<%= tag.b(commit["subject"], class: "hovercard-title") if commit["subject"].present? -%>
+<%= tag.span(safe_join([repository&.name, tag.code(sha.first(7))].compact, " · "), class: "muted") -%>
+<%= render "shared/commit_byline", commit: commit -%>
+<%= render "shared/new_tab_link", label: "View on GitHub", url: url if url -%>

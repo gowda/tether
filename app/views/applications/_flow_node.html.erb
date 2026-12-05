@@ -1,0 +1,10 @@
+<%# A resource in a flow: icon, short name, what it is. It links to its
+    details page when Tether lists it. -%>
+<% note = local_assigns[:note]
+   warn = local_assigns[:warn]
+   label = tag.span(safe_join([tag.b(topology.short_name(node)), tag.span(note || topology.kind(node))]), class: "label")
+   classes = ["node", ("warn" if warn), ("foreign" unless node.managed?)]
+   content = safe_join([node_icon(node), label])
+   item = project_context.item_for_node(node)
+   options = { class: classes, title: topology.name(node) } -%>
+<%= item ? link_to(content, resource_for_path(item.key), options) : tag.div(content, **options) -%>

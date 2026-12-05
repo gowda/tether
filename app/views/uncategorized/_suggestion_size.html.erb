@@ -1,0 +1,3 @@
+<% resources, parts = ApplicationSuggestions.size(project_context, suggestion)
+   count = pluralize(number_with_delimiter(resources), "resource") -%>
+<%= parts.positive? ? "#{count} and the #{number_with_delimiter(parts)} they own" : count -%>

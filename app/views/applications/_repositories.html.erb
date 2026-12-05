@@ -1,0 +1,10 @@
+<% @repositories.each do |repository| %>
+  <div class="row small muted">
+    <%= link_to repository.name, repository.github_url || edit_repository_path(repository) %>
+    <% if branches %><%= repository.branch_for(current_environment) %><% end %>
+    <% if @linked_repository_ids.include?(repository.id) %>
+      <%= button_to "Remove link", application_repository_link_path(@name.parameterize, repository),
+                    method: :delete, class: "btn", aria: { label: "Remove link to #{repository.name}" } %>
+    <% end %>
+  </div>
+<% end %>

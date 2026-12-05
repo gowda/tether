@@ -1,0 +1,8 @@
+<div id="<%= sync_run.dom_id %>" class="stack-tight">
+  <div class="row">
+    <%= render "shared/run_status", run: sync_run %>
+  </div>
+  <span class="small muted"><%= time_ago_in_words(sync_run.created_at) %> ago</span>
+  <% if sync_run.log.present? || sync_run.error %><span class="small"><%= render "shared/new_tab_link", label: "View log", url: run_path(sync_run) %></span><% end %>
+  <% if sync_run.error %><span class="small errors"><%= sync_run.error %></span><% end %>
+</div>

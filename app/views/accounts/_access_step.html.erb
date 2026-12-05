@@ -1,0 +1,15 @@
+<section class="panel" id="<%= dom_id(account, :access_step) %>">
+  <h2>2. Check access</h2>
+  <% if account.role_arn.blank? || account.errors[:role_arn].any? %>
+    <%= form_with model: account, url: account_path(account), class: "form-row" do |f| %>
+      <%= hidden_field_tag :section, "access_step" %>
+      <div class="field"><%= f.label :role_arn, "Role ARN" %>
+        <%= f.text_field :role_arn, value: account.role_arn.presence || account.suggested_role_arn %>
+        <%= field_error(account, :role_arn) %></div>
+      <%= f.submit "Save role", class: "btn btn-dark" %>
+    <% end %>
+  <% else %>
+    <p class="small">Role <code><%= account.role_arn %></code></p>
+    <%= render "accounts/job", account: account, kind: "access" %>
+  <% end %>
+</section>

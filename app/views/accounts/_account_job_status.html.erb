@@ -1,0 +1,8 @@
+<% unless run&.running? -%>
+  <% if run
+       ago = "#{time_ago_in_words(run.finished_at || run.updated_at)} ago"
+       status = run.status == "failed" ? "Failed #{ago}" : "#{job[:done]} #{ago}"
+     else
+       status = job[:never]
+     end -%>
+<span class="small muted"><%= status %></span><% end -%>
