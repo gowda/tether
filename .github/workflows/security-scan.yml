@@ -42,9 +42,7 @@ jobs:
       - name: Check out the PR base
         id: baseline
         if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: git worktree add --detach "$RUNNER_TEMP/security-base" "$BASE_SHA"
+        run: git worktree add --detach "$RUNNER_TEMP/security-base" HEAD^1
 
       - name: Compare Brakeman warnings
         if: ${{ !cancelled() && steps.baseline.outcome == 'success' }}
@@ -85,12 +83,10 @@ jobs:
 
       - name: Compare Semgrep findings
         if: ${{ !cancelled() && steps.baseline.outcome == 'success' }}
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           echo "All PR findings"
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.187.0 \
             semgrep scan --config p/javascript --metrics=off .
           echo "New PR findings"
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.187.0 \
-            semgrep scan --config p/javascript --metrics=off --error --baseline-commit="$BASE_SHA" .
+            semgrep scan --config p/javascript --metrics=off --error --baseline-commit="$(git rev-parse HEAD^1)" .
