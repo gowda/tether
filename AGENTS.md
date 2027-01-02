@@ -49,14 +49,16 @@ These rules keep the specs fast and free of AWS access.
 
 ## Checks
 
-A change is complete only when each of these checks passes.
+These checks cover tests, lint and security findings.
 
 - `bundle exec rspec` must pass.
 - `bundle exec rubocop` must pass.
-- `bin/brakeman --no-pager` must report no warnings.
-- `bin/bundler-audit check --update` must report no advisories.
-- OSV-Scanner on `yarn.lock` must report no vulnerabilities.
-- Semgrep with the `p/javascript` rules must report no findings.
+- A local change must add no Brakeman warnings, bundler-audit advisories,
+  OSV-Scanner vulnerabilities or Semgrep findings compared with `main`.
+- The [security scan](.github/workflows/security-scan.yml) compares a pull
+  request with its base commit and fails on new findings.
+- The full security scan must report zero findings on pushes to `main`,
+  scheduled runs and manual runs.
 
 ## Release
 
@@ -68,23 +70,35 @@ A release is a Docker image that a version tag publishes.
 
 ## Documentation
 
-- Write `AGENTS.md` according to the [writing rules for AGENTS.md](#agentsmd).
-- Write `README.md` and every file under `docs/` according to the
-  [writing rules for README.md and docs](#readmemd-and-docs).
+A repository has two kinds of documentation. Each kind has its own reader and
+its own writing rules.
+
+- `AGENTS.md` is agent documentation. Write it according to the
+  [writing rules for agent documentation](#agent-documentation).
+- `README.md` and every file under `docs/` are human documentation. Write them
+  according to the
+  [writing rules for human documentation](#human-documentation).
+- Do not write a rule for an agent in human documentation. Link to `AGENTS.md`
+  instead.
 
 ## Writing rules
 
-These rules apply to new text and to every rewrite. A rewrite keeps every rule
-and every fact that the code and the configuration do not show. It can leave out
-a fact that the code or the configuration shows. It does not change meaning or
-add a rule.
+These rules apply to new text and to every rewrite.
 
-### AGENTS.md
+- A rewrite keeps every rule and every fact that the code and the configuration
+  do not show. It can leave out a fact that the code or the configuration shows.
+- A rewrite does not change meaning, add a rule or drop a rule.
+- A rewrite keeps every path, table, code block and symbol as it is.
 
-`AGENTS.md` follows ASD-STE100, Issue 9 (Simplified Technical English). The STE
-dictionary does not apply. The technical names and verbs of this repository keep
-their own meanings.
+### Agent documentation
 
+Agent documentation follows Simplified Technical English, ASD-STE100, Issue 9.
+The STE dictionary does not apply. The technical names and verbs of the
+repository, such as verify, validate, check and gate, keep their own meanings.
+
+- Why: the readers of agent documentation are AI sessions. A long sentence, a
+  synonym or a soft modal lets a session read a rule differently from its
+  meaning.
 - Open a section with at most two sentences that state its purpose.
 - Write rules, steps and constraints as bullet lists, with one rule for each
   bullet. Do not write a rule inside a paragraph.
@@ -103,17 +117,24 @@ their own meanings.
 - Use parentheses only for a path or a cross-reference.
 - Put the condition before the instruction: "If X, do Y."
 - Use one term for each concept in a file.
-- Write a constraint only if the code cannot show it. Give the reason for each
-  constraint.
+- Give the reason for each constraint. Write a constraint only if the code or
+  the configuration cannot show it.
+- State the rule and stop. Do not record the ticket, the date or the person
+  behind a rule. Put that history in the commit message.
+- Do not describe the internals of a tool. Its help text and its documentation
+  describe them.
 
-### README.md and docs
+### Human documentation
 
-The reader of `README.md` and of each file under `docs/` is a person who has not
-seen the project before. These files use prose paragraphs, not lists of rules.
+The reader of human documentation is a person who has not seen the project
+before. That person reads to decide whether the project is useful, and then to
+put it to work.
+
+- Why: a list of rules does not answer those two questions. Human documentation
+  uses prose paragraphs.
 
 #### Reader and scope
 
-- Do not write a rule for an agent in `README.md`. Link to `AGENTS.md` instead.
 - Keep `README.md` to about 600 words. Code blocks, tables and headings do not
   count.
 - If a subject needs more space, move it to a file under `docs/`. Link to that
@@ -146,19 +167,22 @@ seen the project before. These files use prose paragraphs, not lists of rules.
 #### Structure
 
 A README follows the path of its reader, not a fixed list of sections. The
-repository chooses the headings and the sections.
+author chooses the headings and the sections.
 
 - The README has three parts, in this order: orientation, use and change.
 - Orientation tells the reader what the project is and why it exists.
 - Use shows how the reader puts the project to work: a first result for a tool
-  or a library, or how a service connects to it.
-- Change prepares a person who will change the code. It links to `AGENTS.md`.
+  or a library, or how a service or a repository connects to it.
+- Change prepares a person who will change the project. It links to `AGENTS.md`.
 - Omit a part only if the project has no content for it.
 
 Each README also does these things, in the part where they fit:
 
 - State the difference that the project makes, with one concrete case. Show the
-  result with the project and the result without it.
+  result with the project. Show the result without it only when the reader has
+  a real alternative, such as a manual step or another tool. Why: for a service
+  that nothing else replaces, the result without it is only the absence of the
+  feature, and that sentence tells the reader nothing.
 - Link to working code in this repository or in another one. Do not copy that
   code into the text.
 - If the README has an example and steps, the steps use the same example. The
@@ -171,6 +195,8 @@ Each README also does these things, in the part where they fit:
   limit.
 
 #### Sentences
+
+These STE rules stay, because they remove ambiguity for a person too.
 
 - Use one word for each meaning in the whole file.
 - Write one instruction in each step. A step is in the imperative.
