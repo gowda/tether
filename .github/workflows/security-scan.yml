@@ -19,15 +19,74 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The PR merge commit has the base commit as its first parent.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ env.RUBY_VERSION }}
           bundler-cache: true
       - run: bin/brakeman --no-pager
+        if: github.event_name != 'pull_request'
       - run: bin/bundler-audit check --update
+        if: github.event_name != 'pull_request'
       - run: >-
           docker run --rm -v "$PWD:/src" -w /src ghcr.io/google/osv-scanner:v2.7.1
           scan source --lockfile=yarn.lock
+        if: github.event_name != 'pull_request'
       - run: >-
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.187.0
           semgrep scan --config p/javascript --metrics=off --error .
+        if: github.event_name != 'pull_request'
+
+      - name: Check out the PR base
+        id: baseline
+        if: github.event_name == 'pull_request'
+        run: git worktree add --detach "$RUNNER_TEMP/security-base" HEAD^1
+
+      - name: Compare Brakeman warnings
+        if: ${{ !cancelled() && steps.baseline.outcome == 'success' }}
+        run: |
+          echo "All PR warnings"
+          bin/brakeman --no-pager --no-exit-on-warn
+          bin/brakeman --no-pager --no-exit-on-warn -p "$RUNNER_TEMP/security-base" -o "$RUNNER_TEMP/brakeman-base.json"
+          echo "New PR warnings"
+          bin/brakeman --no-pager --compare "$RUNNER_TEMP/brakeman-base.json"
+
+      - name: Compare bundler-audit findings
+        if: ${{ !cancelled() && steps.baseline.outcome == 'success' }}
+        run: |
+          database="$RUNNER_TEMP/ruby-advisory-db"
+          bin/bundler-audit update "$database"
+          audit() {
+            local status=0
+            bundle exec bundler-audit check "$1" --database "$database" --config config/bundler-audit.yml \
+              --format json --output "$2" || status=$?
+            [[ "$status" == 0 || "$status" == 1 ]] && test -s "$2"
+          }
+          audit "$RUNNER_TEMP/security-base" "$RUNNER_TEMP/bundler-audit-base.json"
+          audit "$PWD" "$RUNNER_TEMP/bundler-audit-pr.json"
+          ruby script/compare_security_findings.rb bundler-audit "$RUNNER_TEMP"/bundler-audit-{base,pr}.json
+
+      - name: Compare OSV-Scanner vulnerabilities
+        if: ${{ !cancelled() && steps.baseline.outcome == 'success' }}
+        run: |
+          scan() {
+            local status=0
+            docker run --rm -v "$1:/src:ro" -w /src ghcr.io/google/osv-scanner:v2.7.1 \
+              scan source --lockfile=yarn.lock --format json > "$2" || status=$?
+            [[ "$status" == 0 || "$status" == 1 ]] && test -s "$2"
+          }
+          scan "$RUNNER_TEMP/security-base" "$RUNNER_TEMP/osv-base.json"
+          scan "$PWD" "$RUNNER_TEMP/osv-pr.json"
+          ruby script/compare_security_findings.rb osv "$RUNNER_TEMP"/osv-{base,pr}.json
+
+      - name: Compare Semgrep findings
+        if: ${{ !cancelled() && steps.baseline.outcome == 'success' }}
+        run: |
+          echo "All PR findings"
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.187.0 \
+            semgrep scan --config p/javascript --metrics=off .
+          echo "New PR findings"
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.187.0 \
+            semgrep scan --config p/javascript --metrics=off --error --baseline-commit="$(git rev-parse HEAD^1)" .

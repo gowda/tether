@@ -120,6 +120,8 @@ Run `./bin/jobs` as the command for the jobs service.
 
 ## Development
 
+These commands run the tests, lint and full security scans locally.
+
 ```bash
 bundle exec rspec
 bundle exec rubocop
